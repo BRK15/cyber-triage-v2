@@ -98,6 +98,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>
 }
 
+export const health = () => request<{ status: string }>('/health')
 export const listIncidents = () => request<IncidentRow[]>('/incidents')
 export const getIncident = (id: string) => request<Incident>(`/incidents/${encodeURIComponent(id)}`)
 export const listDatasets = () => request<Dataset[]>('/datasets')

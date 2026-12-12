@@ -1,4 +1,6 @@
+import { BarChart3 } from 'lucide-react'
 import { ApiError, getEvalSummary } from '../api'
+import { Skeleton } from '../components/Skeleton'
 import { useApi } from '../useApi'
 
 type Row = Record<string, unknown>
@@ -18,59 +20,82 @@ const fmt = (v: unknown) => (typeof v === 'number' ? (Number.isInteger(v) ? Stri
 export function Eval() {
   const res = useApi(() => getEvalSummary() as Promise<{ run_id: string; summary: unknown }>, 'eval')
 
-  if (res.loading) return <p className="muted">Loading eval results…</p>
+  const head = (
+    <header className="page-head">
+      <div>
+        <p className="eyebrow">// benchmark</p>
+        <h1 className="glow">
+          Eval<span className="caret" aria-hidden="true" />
+        </h1>
+      </div>
+      {res.data && (
+        <span className="tag tone-green mono">
+          run {res.data.run_id} · test split
+        </span>
+      )}
+    </header>
+  )
+
+  if (res.loading) return <div className="page">{head}<Skeleton rows={5} /></div>
   if (res.error instanceof ApiError && res.error.status === 404) {
     return (
-      <div className="empty">
-        <h1>Eval</h1>
-        <p>No eval run yet.</p>
-        <p className="muted">
-          Run <code>uv run triage eval --split test</code>; results appear here.
-        </p>
+      <div className="page">
+        {head}
+        <div className="empty hud">
+          <BarChart3 size={32} aria-hidden="true" />
+          <p className="mono">&gt; no eval run found</p>
+          <p className="muted">
+            Run <code>uv run triage eval --split test</code> to benchmark the agent against the baselines.
+          </p>
+        </div>
       </div>
     )
   }
-  if (res.error || !res.data) return <p className="error">Could not load eval results: {String(res.error)}</p>
+  if (res.error || !res.data) {
+    return (
+      <div className="page">
+        {head}
+        <p className="error">Could not load eval results: {String(res.error)}</p>
+      </div>
+    )
+  }
 
   const table = asTable(res.data.summary)
   return (
-    <>
-      <div className="page-head">
-        <h1>Eval</h1>
-        <p className="muted">
-          Run <code>{res.data.run_id}</code> · test split
-        </p>
-      </div>
+    <div className="page">
+      {head}
       {table ? (
-        <table className="incidents">
-          <thead>
-            <tr>
-              <th scope="col">System</th>
-              {table.metrics.map((m) => (
-                <th scope="col" key={m} className="num">
-                  {m}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {table.systems.map((s) => (
-              <tr key={s}>
-                <th scope="row">
-                  <code>{s}</code>
-                </th>
+        <div className="table-wrap hud">
+          <table className="grid">
+            <thead>
+              <tr>
+                <th scope="col">System</th>
                 {table.metrics.map((m) => (
-                  <td key={m} className="num">
-                    {fmt(table.rows[s][m])}
-                  </td>
+                  <th scope="col" key={m} className="num">
+                    {m}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {table.systems.map((s) => (
+                <tr key={s} className="row">
+                  <th scope="row" className="mono">
+                    {s}
+                  </th>
+                  {table.metrics.map((m) => (
+                    <td key={m} className="num mono">
+                      {fmt(table.rows[s][m])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
-        <pre className="panel">{JSON.stringify(res.data.summary, null, 2)}</pre>
+        <pre className="panel hud">{JSON.stringify(res.data.summary, null, 2)}</pre>
       )}
-    </>
+    </div>
   )
 }

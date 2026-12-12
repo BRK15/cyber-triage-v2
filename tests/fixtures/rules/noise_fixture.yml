@@ -1,0 +1,14 @@
+title: Fixture Informational Noise
+id: 0b1f6c4e-1111-4a2b-9c3d-000000000002
+status: test
+description: Test-only informational rule that matches every Sysmon process_access event; must be filtered out.
+tags:
+    - attack.t1531
+logsource:
+    category: process_access
+    product: windows
+detection:
+    selection:
+        EventID: 10
+    condition: selection
+level: informational

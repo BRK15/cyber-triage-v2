@@ -1,0 +1,15 @@
+title: Fixture LSASS-Like Process Access
+id: 0b1f6c4e-1111-4a2b-9c3d-000000000001
+status: test
+description: Test-only rule matching the fixture's Sysmon EventID 10 with GrantedAccess 0x1000.
+tags:
+    - attack.credential-access
+    - attack.t1003.001
+logsource:
+    category: process_access
+    product: windows
+detection:
+    selection:
+        GrantedAccess: '0x1000'
+    condition: selection
+level: high

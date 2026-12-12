@@ -10,7 +10,10 @@ dependencies = [
     "httpx>=0.29.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "pysigma-pipeline-sysmon>=3.0.0",
+    "pysigma-pipeline-windows>=3.0.0",
     "pyyaml>=6.0.4",
+    "sigma-cli>=4.1.2",
     "typer>=0.29.3",
 ]
 

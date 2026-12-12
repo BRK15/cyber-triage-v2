@@ -1,31 +1,68 @@
 # Cyber Triage v2
 
-Portfolio flagship for B Revanth Kumar (GitHub BRK15). LangGraph agent that triages real Mordor attack logs: Sigma detection → agent with tools → verdict (ATT&CK tactic/technique, severity, evidence) → human approval (dashboard + Telegram via n8n) → simulated actions. Evaluated against baselines.
+Portfolio flagship for B Revanth Kumar (GitHub BRK15). LangGraph agent that triages real Mordor attack logs: Sigma detection → agent with tools → verdict (ATT&CK tactic/technique, severity, evidence) → human approval (dashboard; Telegram deferred) → simulated actions. Evaluated against baselines S/C/P.
 
-## Read first
-- Design (approved): `docs/design.md`
-- Plan: `docs/superpowers/plans/2026-12-12-cyber-triage-v2-a.md` (13 tasks, mode A = single agent)
-- **Progress ledger:** `.superpowers/sdd/2026-12-12-cyber-triage-v2-a/progress.md` — `Task N: complete` lines are DONE; `Ruling:` lines are decisions already made. Trust it + `git log` over memory.
-- Build decisions log: `docs/decisions.md`
+## Read first (every session)
+- **Progress ledger:** `.superpowers/sdd/2026-12-12-cyber-triage-v2-a/progress.md`. `Task N: complete` lines are DONE; `Ruling:` lines are decisions already made; the **last lines hold the exact resume steps**. Trust ledger + `git log` over memory.
+- Plan: `docs/superpowers/plans/2026-12-12-cyber-triage-v2-a.md` (13 tasks, mode A = single agent). Design: `docs/design.md`. Decisions: `docs/decisions.md`.
+
+## Status (as of 2026-12-12 night)
+| # | Item | State |
+|---|---|---|
+| 1-9 | Scaffold, Mordor data + split, Sigma, LLM chain, tools, agent graph + CLI, approval, FastAPI + SSE, React HUD dashboard | ✅ done |
+| 10 | n8n + Telegram | ⏸️ deferred by user |
+| 11 | Baselines S, C, P | ✅ done |
+| 12 | Eval harness, metrics, chart | ✅ code done |
+| 12 | Baseline S on full test (n=70) | ✅ tactic 52.9%, top-1 lenient 42.9%, top-3 lenient 64.3% |
+| 12 | Dev check of A on Groq (10 recordings) | ⬜ next |
+| 12 | Test run C, P, A, A_nomem on Groq→Gemini, `--subset 30` | ⬜ over 2-3 days of free quota |
+| 12 | Commit `eval/results/<run_id>/` (`feat(eval): test-split results for S, C, P, A`) | ⬜ |
+| 13 | Dockerfile, compose, `triage setup`, demo mode, README draft | ✅ done (fresh-clone Docker test passed) |
+| 13 | Record 5 demo incidents (`triage run <id> --save`) | ⬜ needs Groq quota |
+| 13 | README results + model line | ⬜ after eval |
+| 13 | Push to GitHub `BRK15/cyber-triage-v2` | ⬜ user creates empty repo + gives explicit OK |
+| 13 | HF Space (Docker SDK, secrets GROQ_API_KEY, DEMO_MODE=1) | ⬜ user creates account/Space/token + OK |
+| final | Reviews: `ecc:python-review`, `ecc:fastapi-review`, `ecc:react-review`, `ecc:security-review`, fresh whole-branch reviewer (review-package), then `superpowers:verification-before-completion`, `superpowers:finishing-a-development-branch` | ⬜ |
+| user | README "Design decisions" (Revanth writes), license choice, demo GIF, open the dashboard once in a real browser | ⬜ |
+
+## Resume tomorrow (in order)
+1. `uv run triage eval --split dev --systems A --subset 10 --run-id dev-groq-v1` → expect A clearly better than qwen's 10-40%. If not: `superpowers:systematic-debugging` first, never guess.
+2. `uv run triage eval --split test --systems S,C,P,A,A_nomem --subset 30 --run-id test-api`. Re-run the same command each day until done: it resumes; error rows (rate limits) are retried. Memory warm-up runs on dev first (resumable via `memory_warm.json`).
+3. Commit results, fill README table (S full-70 number + subset-30 numbers, state n=30 caveat), record demos, then ask about pushing.
+
+## Decisions already made (don't re-ask)
+- Eval brain: Groq (`openai/gpt-oss-120b`) → Gemini fallback, test subset 30. Local qwen2.5:7b was tried on 2026-12-12 and is too weak for the multi-step agent; it stays installed as last fallback.
+- Defer Task 10. Laptop power settings already explained to user.
+- All 6 bug fixes from 2026-12-12 are committed with tests (83 pass): Ollama `num_ctx=8192`, `num_predict=1024` + 300 s timeout (runaway "context shift" hang), dev split never warms/leaks memory, ATT&CK check + last-attempt repair (agent AND baselines C/P for fairness), agent must investigate (≥1 real tool call) before finish, JSON-text verdicts accepted, no example IDs in the agent prompt.
 
 ## How we work
-- Execute the plan with `superpowers:executing-plans` (native), TDD per `superpowers:test-driven-development`: watch each test fail, then pass.
-- Build continuously; stop only for things the user must provide (API keys) or irreversible/outward actions (push, publish).
-- User reads code and preps for interviews AFTER shipping; keep messages short.
-- Log skills used per task in the ledger. Planned: Task 9 `ecc:react-patterns` + `ecc:frontend-design-direction`, then `ecc:react-review`; Task 10 `ecc:docker-patterns`; Task 12 `dataviz`; Task 13 `ecc:deployment-patterns`; bugs `superpowers:systematic-debugging`; final: `ecc:python-review`, `ecc:fastapi-review`, `ecc:security-review`, fresh reviewer agent, `superpowers:verification-before-completion`.
-- Commits on branch `build/mode-a`, author B Revanth Kumar, end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push without asking.
+- **Invoke the matching skill with the Skill tool at each step; following it from memory does not count** (user corrected this twice): bug → `superpowers:systematic-debugging`; any code change → `superpowers:test-driven-development` (watch RED, then GREEN); prompt tuning → `ecc:prompt-optimizer`; charts → `dataviz`; deploy → `ecc:deployment-patterns`; before any "done/fixed" claim → `superpowers:verification-before-completion`. After 3 fixes without improvement, stop and question the approach with the user.
+- Plan execution: `superpowers:executing-plans`; ledger line for every ruling and fix.
+- User wants **plain, simple explanations** (beginner level, analogies, short). Give honest progress numbers. When asked "how long till X finishes": measure, don't guess.
+- Build continuously; stop only for user-provided inputs (keys, accounts) or irreversible/outward actions (push, publish).
+- Commits on branch `build/mode-a`, author B Revanth Kumar, message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. **Never push without asking.**
 
 ## Commands
-- Tests: `uv run pytest -q` · Lint: `uv run ruff check` · CLI: `uv run triage --help`
-- API: `uv run uvicorn triage.api.main:app --port 8000`
+- `uv` is not on PATH in tool shells: use `$LOCALAPPDATA/Microsoft/WinGet/Packages/astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe/uv.exe`.
+- Tests: `uv run pytest -q` · Lint: `uv run ruff check` (line length 110) · CLI: `uv run triage --help`
+- API: `uv run uvicorn triage.api.main:app --port 8000` · Web: `cd web && npm run dev` (port 5173, proxies to 8000) · `npm test` · `npm run build`
+- Eval: `uv run triage eval --split dev|test --systems S,C,P,A,A_nomem --subset N --model groq|gemini|ollama|default --run-id NAME` → `eval/results/NAME/` (results.jsonl, summary.json/.md, chart). Live log: redirect to a file and `Get-Content <file> -Wait -Tail 20`.
+- Docker: `docker compose up --build` (mounts ./data, BAKE_DATA=0).
+- Ollama: `%LOCALAPPDATA%\Programs\Ollama\ollama.exe`; models live on `D:\ollama\models` (OLLAMA_MODELS); `.env` has `OLLAMA_MODEL=qwen2.5:7b`.
+
+## Gotchas
+- C: is nearly full (~33 GB free). Put anything large on D:.
+- A safety hook ("Fact-Forcing Gate") blocks some commands and first-time file writes until you state: the files touched, a rollback, and the user's verbatim instruction. State them, then retry.
+- Python `Path.write_text` on Windows writes CRLF: use `write_bytes(s.encode())` or `newline="\n"`; check with `file <path>`.
+- Local Node is 20.17: web deps pinned (vite ^6, vitest ^3, jsdom ^25); CI uses Node 22.
+- Groq free tier: 8K tokens per request (agent prompt kept under budget by `fit_context`) and a daily token cap; Gemini is the automatic fallback.
+- `.gitignore` uses `/data/` (anchored). An unanchored `data/` once hid `src/triage/data/` from git.
+- `SDWIN-230718150800` is unavailable upstream (dev split); eval writes it as a skipped row.
+- `eval/results/` holds untracked scratch runs (smoke/dev-ollama-*); commit only the final test run.
 
 ## Rules
-- ₹0 budget: free tiers + local Ollama only. Secrets only in `.env` (never commit, never paste in chat).
+- ₹0 budget: free tiers + local Ollama only. Secrets only in `.env` (never commit, never print, never paste in chat).
 - Mordor events stay gzipped (`data/events/*.jsonl.gz`): Windows Defender quarantines plain-text copies (real Empire payloads). Test fixtures use clean Sysmon lines only.
 - Sigma ATT&CK tags must never reach the agent or LLM baselines (only baseline S).
+- Tune prompts on dev only; never on test.
 - All heavy data under `data/` (gitignored) on D:.
-
-## Status at handoff (2026-12-12, evening)
-Tasks 1-9, 11 complete; Task 10 (Telegram) deferred by user. Task 12 code done, eval PAUSED waiting for Groq/Gemini daily quota. Task 13 deploy code done (Docker fresh-clone test passed); demo recording, GitHub push and HF Space wait for quota and user OK.
-- Local Ollama qwen2.5:7b (models on D:\ollama\models) proved too weak for the agent (dev tactic 10-40%); user chose: LLM systems on Groq->Gemini, test `--subset 30`, over 2-3 days. Resume steps are the last lines of the ledger.
-- Baseline S on full test split (n=70): tactic 52.9%.

@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     agent_mode: Literal["single", "multi"] = "single"
     step_cap: int = 12
 
+    # Public demo (Hugging Face Space): preload demo/*.json and rate-limit live triage per IP.
+    demo_mode: bool = False
+
 
 @lru_cache
 def get_settings() -> Settings:

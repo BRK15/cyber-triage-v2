@@ -22,8 +22,12 @@ def datasets_list() -> None:
 
 
 @app.command("run")
-def run(dataset_id: str) -> None:
+def run(dataset_id: str,
+        save: bool = typer.Option(False, help="Record the run into demo/ for the public demo")) -> None:
     """Triage one recording with the live agent and print the verdict."""
+    if save:
+        _record_demo(dataset_id)
+        return
     from triage.agent.run import run_triage
 
     incident, state = run_triage(dataset_id)
@@ -32,6 +36,36 @@ def run(dataset_id: str) -> None:
             typer.echo(f"  -> {call['name']}({json.dumps(call['args'])[:120]})")
     typer.echo(f"status: {incident.status}  steps: {state['steps']}")
     typer.echo(incident.verdict.model_dump_json(indent=2) if incident.verdict else f"error: {incident.error}")
+
+
+@app.command("setup")
+def setup_cmd() -> None:
+    """Fetch the pinned Sigma rules and build the ATT&CK index (skips what already exists)."""
+    from triage.config import get_settings
+    from triage.setup import setup
+
+    setup(get_settings().data_dir, log=typer.echo)
+
+
+def _record_demo(dataset_id: str) -> None:
+    """Run the agent exactly as the API does and save incident + steps to demo/{dataset_id}.json.
+    Saved as closed: the demo shows finished investigations; live runs show the approval step."""
+    from pathlib import Path
+
+    from triage.agent.run import run_triage_streaming
+    from triage.schemas import Incident
+
+    steps: list[dict] = []
+    placeholder = Incident(id=f"demo-{dataset_id.lower()}", dataset_id=dataset_id, alerts=[],
+                           detection_miss=False, status="running")
+    incident = run_triage_streaming(placeholder, steps.append)
+    if incident.verdict is None:
+        raise typer.Exit(f"no verdict for {dataset_id}: {incident.error}")
+    out = Path("demo") / f"{dataset_id}.json"
+    out.parent.mkdir(exist_ok=True)
+    record = {"incident": incident.model_copy(update={"status": "closed"}).model_dump(), "steps": steps}
+    out.write_text(json.dumps(record, indent=1), encoding="utf-8")
+    typer.echo(f"saved {out}: {len(steps)} steps, {incident.verdict.tactic_id}")
 
 
 @app.command("eval")

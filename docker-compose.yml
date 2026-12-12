@@ -1,0 +1,21 @@
+# docker compose up  ->  http://localhost:8000
+# Needs .env with at least GROQ_API_KEY (copy .env.example). First start downloads the Sigma rules
+# and builds the ATT&CK index into ./data (a few minutes); later starts are instant.
+services:
+  api:
+    build:
+      context: .
+      args:
+        BAKE_DATA: "0"
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      DATA_DIR: /app/data
+      # Ollama runs natively on the host (GPU); reach it from the container
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

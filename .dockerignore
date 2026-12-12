@@ -1,0 +1,11 @@
+# Never ship secrets or local data into an image
+.env
+data/
+.venv/
+.git/
+.superpowers/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+web/node_modules/
+web/dist/

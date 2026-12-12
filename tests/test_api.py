@@ -32,7 +32,7 @@ class FakeResumer:
 
 @pytest.fixture
 def make_client(tmp_path):
-    def _make(runner=None, notifier=None, eval_dir=None):
+    def _make(runner=None, notifier=None, eval_dir=None, demo=None, create_limit_s=None):
         resumer = FakeResumer()
         app = create_app(
             store=IncidentStore(tmp_path / "incidents.sqlite"),
@@ -42,6 +42,8 @@ def make_client(tmp_path):
             datasets=lambda: [DatasetLabel(dataset_id="D1", title="Test", techniques=["T1112"],
                                            tactics=["TA0005"])],
             eval_dir=eval_dir,
+            demo=demo,
+            create_limit_s=create_limit_s,
         )
         return TestClient(app), resumer
     return _make
@@ -131,3 +133,27 @@ def test_eval_summary_returns_latest_run(tmp_path, make_client):
         os.utime(f, (mtime, mtime))
     client, _ = make_client(eval_dir=results)
     assert client.get("/eval/summary").json() == {"run_id": "new", "summary": {"A": {"tactic_acc": 0.9}}}
+
+
+DEMO = {"incident": {"id": "demo-wdigest", "dataset_id": "D1", "alerts": [], "detection_miss": False,
+                     "status": "closed", "verdict": VALID},
+        "steps": [{"tool": "sigma", "args": {}, "summary": "1 Sigma alert(s)"},
+                  {"tool": "finish", "args": {}, "summary": "verdict submitted"}]}
+
+
+def test_demo_incidents_preloaded(make_client):
+    client, _ = make_client(demo=[DEMO])
+    assert [r["id"] for r in client.get("/incidents").json()] == ["demo-wdigest"]
+    body = client.get("/incidents/demo-wdigest").json()
+    assert body["status"] == "closed" and len(body["steps"]) == 2
+    client2, _ = make_client(demo=[DEMO])  # same store again: no duplicate, no crash
+    assert len(client2.get("/incidents").json()) == 1
+
+
+def test_create_rate_limited_per_ip(make_client):
+    client, _ = make_client(create_limit_s=60)
+    assert client.post("/incidents", json={"dataset_id": "D1"}).status_code == 202
+    second = client.post("/incidents", json={"dataset_id": "D1"})
+    assert second.status_code == 429
+    other_ip = client.post("/incidents", json={"dataset_id": "D1"}, headers={"X-Forwarded-For": "9.9.9.9"})
+    assert other_ip.status_code == 202

@@ -3,11 +3,12 @@
 import asyncio
 import json
 import logging
+import time
 import uuid
 from collections.abc import Callable
 from pathlib import Path
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -20,6 +21,7 @@ log = logging.getLogger(__name__)
 REPO_ROOT = Path(__file__).resolve().parents[3]
 WEB_DIST = REPO_ROOT / "web" / "dist"
 EVAL_RESULTS = REPO_ROOT / "eval" / "results"
+DEMO_DIR = REPO_ROOT / "demo"
 
 Runner = Callable[[Incident, Callable[[dict], None]], Incident]
 Resumer = Callable[[str, Decision], str]
@@ -29,12 +31,33 @@ class CreateIncident(BaseModel):
     dataset_id: str
 
 
+def preload(store: IncidentStore, item: dict) -> None:
+    """Insert a recorded incident with its steps, once (idempotent across restarts)."""
+    incident = Incident.model_validate(item["incident"])
+    if store.get(incident.id) is not None:
+        return
+    store.create(incident)
+    for step in item.get("steps", []):
+        store.add_step(incident.id, step)
+    store.save(incident)
+
+
+def load_demo(demo_dir: Path) -> list[dict]:
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(demo_dir.glob("*.json"))]
+
+
 def create_app(store: IncidentStore, runner: Runner, resumer: Resumer,
                notifier: Callable[[Incident], None], datasets: Callable[[], list[DatasetLabel]],
-               eval_dir: Path | None = None) -> FastAPI:
+               eval_dir: Path | None = None, demo: list[dict] | None = None,
+               create_limit_s: float | None = None) -> FastAPI:
+    """`demo`: recorded incidents ({"incident", "steps"}) preloaded for the public demo.
+    `create_limit_s`: minimum seconds between triage runs per client IP (public demo spends LLM quota)."""
     app = FastAPI(title="Cyber Triage v2")
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"],
                        allow_methods=["*"], allow_headers=["*"])
+    for item in demo or []:
+        preload(store, item)
+    last_create: dict[str, float] = {}
 
     def triage_in_background(incident: Incident) -> None:
         try:
@@ -67,9 +90,18 @@ def create_app(store: IncidentStore, runner: Runner, resumer: Resumer,
         return {"run_id": latest.parent.name, "summary": json.loads(latest.read_text(encoding="utf-8"))}
 
     @app.post("/incidents", status_code=202)
-    def create_incident(body: CreateIncident, background: BackgroundTasks):
+    def create_incident(body: CreateIncident, background: BackgroundTasks, request: Request):
         if body.dataset_id not in {d.dataset_id for d in datasets()}:
             raise HTTPException(404, f"unknown dataset {body.dataset_id}")
+        if create_limit_s:
+            # Behind the Hugging Face proxy the client IP is the first X-Forwarded-For hop.
+            forwarded = request.headers.get("x-forwarded-for", "")
+            ip = forwarded.split(",")[0].strip() or (request.client.host if request.client else "?")
+            now = time.monotonic()
+            if ip in last_create and now - last_create[ip] < create_limit_s:
+                wait = int(create_limit_s - (now - last_create[ip])) + 1
+                raise HTTPException(429, f"demo limit: one live triage per minute, try again in {wait}s")
+            last_create[ip] = now
         incident = Incident(id=uuid.uuid4().hex[:12], dataset_id=body.dataset_id, alerts=[],
                             detection_miss=False, status="running")
         store.create(incident)
@@ -145,7 +177,8 @@ def _default_app() -> FastAPI:
 
     return create_app(store=IncidentStore(s.data_dir / "incidents.sqlite"), runner=run_triage_streaming,
                       resumer=resumer, notifier=make_notifier(s.n8n_webhook_url), datasets=list_datasets,
-                      eval_dir=EVAL_RESULTS)
+                      eval_dir=EVAL_RESULTS, demo=load_demo(DEMO_DIR) if s.demo_mode else None,
+                      create_limit_s=60 if s.demo_mode else None)
 
 
 def __getattr__(name: str):  # lazy `app` so importing this module in tests needs no keys

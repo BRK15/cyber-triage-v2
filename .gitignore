@@ -1,5 +1,5 @@
 # Local data, caches, models (lives on D:, never committed)
-data/
+/data/
 .env
 .venv/
 __pycache__/

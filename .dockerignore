@@ -1,6 +1,6 @@
 # Never ship secrets or local data into an image
 .env
-data/
+/data/
 .venv/
 .git/
 .superpowers/

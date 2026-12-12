@@ -17,7 +17,9 @@ from triage.api.store import IncidentStore
 from triage.schemas import DatasetLabel, Decision, Incident
 
 log = logging.getLogger(__name__)
-WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+WEB_DIST = REPO_ROOT / "web" / "dist"
+EVAL_RESULTS = REPO_ROOT / "eval" / "results"
 
 Runner = Callable[[Incident, Callable[[dict], None]], Incident]
 Resumer = Callable[[str, Decision], str]
@@ -28,7 +30,8 @@ class CreateIncident(BaseModel):
 
 
 def create_app(store: IncidentStore, runner: Runner, resumer: Resumer,
-               notifier: Callable[[Incident], None], datasets: Callable[[], list[DatasetLabel]]) -> FastAPI:
+               notifier: Callable[[Incident], None], datasets: Callable[[], list[DatasetLabel]],
+               eval_dir: Path | None = None) -> FastAPI:
     app = FastAPI(title="Cyber Triage v2")
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"],
                        allow_methods=["*"], allow_headers=["*"])
@@ -53,6 +56,15 @@ def create_app(store: IncidentStore, runner: Runner, resumer: Resumer,
     @app.get("/datasets")
     def list_datasets():
         return [d.model_dump() for d in datasets()]
+
+    @app.get("/eval/summary")
+    def eval_summary():
+        """The newest eval run's summary.json (eval/results/{run_id}/summary.json)."""
+        runs = sorted(eval_dir.glob("*/summary.json"), key=lambda p: p.stat().st_mtime) if eval_dir else []
+        if not runs:
+            raise HTTPException(404, "no eval results yet")
+        latest = runs[-1]
+        return {"run_id": latest.parent.name, "summary": json.loads(latest.read_text(encoding="utf-8"))}
 
     @app.post("/incidents", status_code=202)
     def create_incident(body: CreateIncident, background: BackgroundTasks):
@@ -132,7 +144,8 @@ def _default_app() -> FastAPI:
         return resume_triage(incident_id, decision).status
 
     return create_app(store=IncidentStore(s.data_dir / "incidents.sqlite"), runner=run_triage_streaming,
-                      resumer=resumer, notifier=make_notifier(s.n8n_webhook_url), datasets=list_datasets)
+                      resumer=resumer, notifier=make_notifier(s.n8n_webhook_url), datasets=list_datasets,
+                      eval_dir=EVAL_RESULTS)
 
 
 def __getattr__(name: str):  # lazy `app` so importing this module in tests needs no keys

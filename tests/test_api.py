@@ -32,7 +32,7 @@ class FakeResumer:
 
 @pytest.fixture
 def make_client(tmp_path):
-    def _make(runner=None, notifier=None):
+    def _make(runner=None, notifier=None, eval_dir=None):
         resumer = FakeResumer()
         app = create_app(
             store=IncidentStore(tmp_path / "incidents.sqlite"),
@@ -41,6 +41,7 @@ def make_client(tmp_path):
             notifier=notifier or (lambda incident: None),
             datasets=lambda: [DatasetLabel(dataset_id="D1", title="Test", techniques=["T1112"],
                                            tactics=["TA0005"])],
+            eval_dir=eval_dir,
         )
         return TestClient(app), resumer
     return _make
@@ -113,3 +114,20 @@ def test_notify_failure_does_not_break(make_client):
 def test_datasets_listed(make_client):
     client, _ = make_client()
     assert client.get("/datasets").json()[0]["dataset_id"] == "D1"
+
+
+def test_eval_summary_404_when_no_results(tmp_path, make_client):
+    client, _ = make_client(eval_dir=tmp_path / "results")
+    assert client.get("/eval/summary").status_code == 404
+
+
+def test_eval_summary_returns_latest_run(tmp_path, make_client):
+    import os
+    results = tmp_path / "results"
+    for run_id, acc, mtime in [("old", 0.1, 1_000), ("new", 0.9, 2_000)]:
+        (results / run_id).mkdir(parents=True)
+        f = results / run_id / "summary.json"
+        f.write_text(f'{{"A": {{"tactic_acc": {acc}}}}}')
+        os.utime(f, (mtime, mtime))
+    client, _ = make_client(eval_dir=results)
+    assert client.get("/eval/summary").json() == {"run_id": "new", "summary": {"A": {"tactic_acc": 0.9}}}

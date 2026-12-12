@@ -1,2 +1,4 @@
 def main() -> None:
-    print("Hello from triage!")
+    from triage.cli import app
+
+    app()

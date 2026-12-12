@@ -1,0 +1,1562 @@
+{
+ "SDWIN-190301125905": {
+  "events": 9002,
+  "alerts": 3,
+  "rules": [
+   "Malicious PowerShell Commandlets - PoshModule",
+   "Password Policy Enumerated",
+   "Powerview Add-DomainObjectAcl DCSync AD Extend Right"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-190301174830": {
+  "events": 8465,
+  "alerts": 3,
+  "rules": [
+   "Active Directory Replication from Non Machine Account - DcSync Indicator",
+   "Local Accounts Discovery",
+   "Mimikatz Use"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-190319020147": {
+  "events": 884,
+  "alerts": 1,
+  "rules": [
+   "Suspicious Group And Account Reconnaissance Activity Using Net.EXE"
+  ],
+  "tactics": [
+   "TA0007"
+  ],
+  "error": null
+ },
+ "SDWIN-190319020729": {
+  "events": 1907,
+  "alerts": 1,
+  "rules": [
+   "Local Accounts Discovery"
+  ],
+  "tactics": [
+   "TA0007"
+  ],
+  "error": null
+ },
+ "SDWIN-190319021158": {
+  "events": 633,
+  "alerts": 1,
+  "rules": [
+   "Password Policy Enumerated"
+  ],
+  "tactics": [
+   "TA0007"
+  ],
+  "error": null
+ },
+ "SDWIN-190319023812": {
+  "events": 40569,
+  "alerts": 16,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "CurrentVersion Autorun Keys Modification",
+   "New Network Trace Capture Started Via Netsh.EXE",
+   "PSScriptPolicyTest Creation By Uncommon Process",
+   "Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy",
+   "Potential Credential Dumping Activity Via LSASS",
+   "Potential Defense Evasion Via Raw Disk Access By Uncommon Tools",
+   "Potentially Suspicious AccessMask Requested From LSASS",
+   "PowerShell Core DLL Loaded By Non PowerShell Process",
+   "Suspicious PowerShell In Registry Run Keys",
+   "Suspicious PowerShell Invocations - Specific",
+   "Suspicious WSMAN Provider Image Loads",
+   "WMI Persistence",
+   "Windows Firewall Settings Have Been Changed"
+  ],
+  "tactics": [
+   "TA0003"
+  ],
+  "error": null
+ },
+ "SDWIN-190319024742": {
+  "events": 1297,
+  "alerts": 4,
+  "rules": [
+   "Base64 Encoded PowerShell Command Detected",
+   "Scheduled Task Creation Via Schtasks.EXE",
+   "Suspicious Command Patterns In Scheduled Task Creation",
+   "Windows Shell/Scripting Processes Spawning Suspicious Programs"
+  ],
+  "tactics": [
+   "TA0003"
+  ],
+  "error": null
+ },
+ "SDWIN-190319131123": {
+  "events": 10271,
+  "alerts": 8,
+  "rules": [
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "LSASS Access From Non System Account",
+   "Local Accounts Discovery",
+   "Mimikatz Use",
+   "Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy",
+   "Potential Credential Dumping Activity Via LSASS",
+   "Potentially Suspicious AccessMask Requested From LSASS"
+  ],
+  "tactics": [
+   "TA0005",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-190319145126": {
+  "events": 1179,
+  "alerts": 1,
+  "rules": [
+   "HackTool - Rubeus Execution"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-190403133337": {
+  "events": 6349,
+  "alerts": 12,
+  "rules": [
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "Alternate PowerShell Hosts Pipe",
+   "Creation Of Non-Existent System DLL",
+   "PSScriptPolicyTest Creation By Uncommon Process",
+   "Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy",
+   "Potential Binary Or Script Dropper Via PowerShell",
+   "Potential DLL Sideloading Of Non-Existent DLLs From System Folders",
+   "PowerShell Core DLL Loaded By Non PowerShell Process",
+   "SMB Create Remote File Admin Share",
+   "Stop Windows Service Via Sc.EXE",
+   "Windows Binaries Write Suspicious Extensions"
+  ],
+  "tactics": [
+   "TA0003",
+   "TA0004",
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-190518182022": {
+  "events": 2067,
+  "alerts": 8,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "HackTool - Empire PowerShell Launch Parameters",
+   "Local Accounts Discovery",
+   "Net WebClient Casing Anomalies",
+   "Non Interactive PowerShell Process Spawned",
+   "Suspicious Execution of Powershell with Base64",
+   "Suspicious PowerShell Invocation From Script Engines",
+   "Suspicious PowerShell Invocations - Specific"
+  ],
+  "tactics": [
+   "TA0002"
+  ],
+  "error": null
+ },
+ "SDWIN-190518184306": {
+  "events": 79896,
+  "alerts": 33,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "Alternate PowerShell Hosts Pipe",
+   "Elevated System Shell Spawned From Uncommon Parent Location",
+   "HackTool - SysmonEnte Execution",
+   "Local Accounts Discovery",
+   "Net WebClient Casing Anomalies",
+   "New Network Trace Capture Started Via Netsh.EXE",
+   "Non Interactive PowerShell Process Spawned",
+   "PSScriptPolicyTest Creation By Uncommon Process",
+   "Password Policy Enumerated",
+   "Potential Credential Dumping Activity Via LSASS",
+   "Potential Defense Evasion Via Raw Disk Access By Uncommon Tools",
+   "Potential WMI Lateral Movement WmiPrvSE Spawned PowerShell",
+   "Potentially Suspicious AccessMask Requested From LSASS",
+   "Potentially Suspicious Desktop Background Change Via Registry",
+   "Successful Account Login Via WMI",
+   "Suspicious Execution of Powershell with Base64",
+   "Suspicious PowerShell Invocations - Generic - PowerShell Module",
+   "Suspicious PowerShell Invocations - Specific",
+   "Suspicious SYSTEM User Process Creation",
+   "Suspicious Scripting in a WMI Consumer",
+   "Suspicious WSMAN Provider Image Loads",
+   "WMI Event Subscription",
+   "WMI Persistence",
+   "WMI Persistence - Command Line Event Consumer",
+   "Whoami.EXE Execution From Privileged Process",
+   "Windows Defender Exclusions Added - Registry",
+   "Windows Firewall Settings Have Been Changed"
+  ],
+  "tactics": [
+   "TA0003",
+   "TA0004"
+  ],
+  "error": null
+ },
+ "SDWIN-190518200432": {
+  "events": 5898,
+  "alerts": 9,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "Alternate PowerShell Hosts Pipe",
+   "Network Connection Initiated Via Notepad.EXE",
+   "PSScriptPolicyTest Creation By Uncommon Process",
+   "PowerShell Core DLL Loaded By Non PowerShell Process",
+   "Remote Thread Creation In Uncommon Target Image",
+   "Suspicious PowerShell Invocations - Specific",
+   "Suspicious WSMAN Provider Image Loads"
+  ],
+  "tactics": [
+   "TA0004",
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-190518201207": {
+  "events": 1749,
+  "alerts": 2,
+  "rules": [
+   "AD Privileged Users or Groups Reconnaissance",
+   "Suspicious Group And Account Reconnaissance Activity Using Net.EXE"
+  ],
+  "tactics": [
+   "TA0007"
+  ],
+  "error": null
+ },
+ "SDWIN-190518201922": {
+  "events": 2710,
+  "alerts": 1,
+  "rules": [
+   "Network Connection Initiated Via Notepad.EXE"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-190518202151": {
+  "events": 6026,
+  "alerts": 3,
+  "rules": [
+   "LSASS Access From Non System Account",
+   "Local Accounts Discovery",
+   "Potentially Suspicious AccessMask Requested From LSASS"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-190518203650": {
+  "events": 2668,
+  "alerts": 4,
+  "rules": [
+   "Firewall Rule Update Via Netsh.EXE",
+   "Network Connection Initiated Via Notepad.EXE",
+   "Potential Tampering With RDP Related Registry Keys Via Reg.EXE",
+   "RDP Sensitive Settings Changed to Zero"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-190518210125": {
+  "events": 7504,
+  "alerts": 17,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "Abused Debug Privilege by Arbitrary Parent Processes",
+   "Cmd Launched with Hidden Start Flags to Suspicious Targets",
+   "CobaltStrike Service Installations - Security",
+   "Elevated System Shell Spawned From Uncommon Parent Location",
+   "HackTool - Empire PowerShell Launch Parameters",
+   "Local Accounts Discovery",
+   "Net WebClient Casing Anomalies",
+   "Non Interactive PowerShell Process Spawned",
+   "Potential CobaltStrike Service Installations - Registry",
+   "Potentially Suspicious AccessMask Requested From LSASS",
+   "PowerShell Scripts Installed as Services - Security",
+   "PowerShell as a Service in Registry",
+   "Suspicious Execution of Powershell with Base64",
+   "Suspicious PowerShell Invocations - Specific",
+   "Suspicious SYSTEM User Process Creation",
+   "Whoami.EXE Execution From Privileged Process"
+  ],
+  "tactics": [
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-190518210652": {
+  "events": 4348,
+  "alerts": 17,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "Abused Debug Privilege by Arbitrary Parent Processes",
+   "Cmd Launched with Hidden Start Flags to Suspicious Targets",
+   "CobaltStrike Service Installations - Security",
+   "HackTool - Empire PowerShell Launch Parameters",
+   "Local Accounts Discovery",
+   "Malicious PowerShell Commandlets - PoshModule",
+   "Net WebClient Casing Anomalies",
+   "Non Interactive PowerShell Process Spawned",
+   "Potential CobaltStrike Service Installations - Registry",
+   "PowerShell Scripts Installed as Services - Security",
+   "PowerShell as a Service in Registry",
+   "SCM Database Handle Failure",
+   "Suspicious Execution of Powershell with Base64",
+   "Suspicious PowerShell Invocations - Specific",
+   "Suspicious SYSTEM User Process Creation",
+   "Whoami.EXE Execution From Privileged Process"
+  ],
+  "tactics": [
+   "TA0002",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-190518211052": {
+  "events": 32706,
+  "alerts": 10,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "Cmd Launched with Hidden Start Flags to Suspicious Targets",
+   "Elevated System Shell Spawned From Uncommon Parent Location",
+   "HackTool - Empire PowerShell Launch Parameters",
+   "Local Accounts Discovery",
+   "Net WebClient Casing Anomalies",
+   "Non Interactive PowerShell Process Spawned",
+   "Potentially Suspicious Desktop Background Change Via Registry",
+   "Suspicious Execution of Powershell with Base64",
+   "Suspicious PowerShell Invocations - Specific"
+  ],
+  "tactics": [
+   "TA0002",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-190518211456": {
+  "events": 2744,
+  "alerts": 10,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "HackTool - Empire PowerShell Launch Parameters",
+   "Local Accounts Discovery",
+   "Net WebClient Casing Anomalies",
+   "Non Interactive PowerShell Process Spawned",
+   "Remote PowerShell Session Host Process (WinRM)",
+   "Suspicious Execution of Powershell with Base64",
+   "Suspicious PowerShell Invocations - Specific",
+   "Suspicious Processes Spawned by WinRM",
+   "Suspicious WSMAN Provider Image Loads"
+  ],
+  "tactics": [
+   "TA0002",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-190518213907": {
+  "events": 4559,
+  "alerts": 15,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "Alternate PowerShell Hosts Pipe",
+   "Dynamic .NET Compilation Via Csc.EXE",
+   "Dynamic CSharp Compile Artefact",
+   "HackTool - Empire PowerShell Launch Parameters",
+   "Local Accounts Discovery",
+   "Net WebClient Casing Anomalies",
+   "Non Interactive PowerShell Process Spawned",
+   "PSScriptPolicyTest Creation By Uncommon Process",
+   "PowerShell Core DLL Loaded By Non PowerShell Process",
+   "SMB Create Remote File Admin Share",
+   "Suspicious Execution of Powershell with Base64",
+   "Suspicious PowerShell Invocations - Specific",
+   "Suspicious WSMAN Provider Image Loads",
+   "WmiPrvSE Spawned A Process"
+  ],
+  "tactics": [
+   "TA0002",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-190518221344": {
+  "events": 12200,
+  "alerts": 11,
+  "rules": [
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "Alternate PowerShell Hosts Pipe",
+   "PSScriptPolicyTest Creation By Uncommon Process",
+   "Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy",
+   "Password Policy Enumerated",
+   "PowerShell Core DLL Loaded By Non PowerShell Process",
+   "Remote Thread Creation In Uncommon Target Image",
+   "Suspicious WSMAN Provider Image Loads"
+  ],
+  "tactics": [
+   "TA0004",
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-190518224039": {
+  "events": 4570,
+  "alerts": 4,
+  "rules": [
+   "Malicious PowerShell Commandlets - PoshModule",
+   "SCM Database Handle Failure",
+   "SCM Database Privileged Operation"
+  ],
+  "tactics": [
+   "TA0007"
+  ],
+  "error": null
+ },
+ "SDWIN-190518230752": {
+  "events": 13199,
+  "alerts": 3,
+  "rules": [
+   "HackTool - Mimikatz Kirbi File Creation",
+   "Local Accounts Discovery",
+   "Mimikatz Use"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-190518235535": {
+  "events": 7887,
+  "alerts": 4,
+  "rules": [
+   "DPAPI Backup Keys And Certificate Export Activity IOC",
+   "DPAPI Domain Backup Key Extraction",
+   "Local Accounts Discovery",
+   "Mimikatz Use"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-190519005224": {
+  "events": 5047,
+  "alerts": 3,
+  "rules": [
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "Malicious PowerShell Commandlets - PoshModule",
+   "Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy"
+  ],
+  "tactics": [
+   "TA0007"
+  ],
+  "error": null
+ },
+ "SDWIN-190625103712": {
+  "events": 12349,
+  "alerts": 3,
+  "rules": [
+   "Local Accounts Discovery",
+   "Mimikatz Use",
+   "SysKey Registry Keys Access"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-190625133822": {
+  "events": 738,
+  "alerts": 1,
+  "rules": [
+   "Dumping of Sensitive Hives Via Reg.EXE"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-191027055035": {
+  "events": 5489,
+  "alerts": 4,
+  "rules": [
+   "LSASS Access From Non System Account",
+   "LSASS Process Memory Dump Creation Via Taskmgr.EXE",
+   "LSASS Process Memory Dump Files",
+   "Potential Credential Dumping Activity Via LSASS"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-191027223020": {
+  "events": 1730,
+  "alerts": 3,
+  "rules": [
+   "HackTool - Covenant PowerShell Launcher",
+   "Suspicious Execution of InstallUtil Without Log",
+   "Unsigned DLL Loaded by Windows Utility"
+  ],
+  "tactics": [
+   "TA0005",
+   "TA0002"
+  ],
+  "error": null
+ },
+ "SDWIN-191225045202": {
+  "events": 1635,
+  "alerts": 2,
+  "rules": [
+   "NetNTLM Downgrade Attack",
+   "Suspicious Svchost Process Access"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-200609225055": {
+  "events": 6202,
+  "alerts": 4,
+  "rules": [
+   "Elevated System Shell Spawned From Uncommon Parent Location",
+   "Password Policy Enumerated",
+   "Potentially Suspicious AccessMask Requested From LSASS",
+   "Processes Accessing the Microphone and Webcam"
+  ],
+  "tactics": [
+   "TA0009"
+  ],
+  "error": null
+ },
+ "SDWIN-200721232741": {
+  "events": 2390,
+  "alerts": 12,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "HackTool - Empire PowerShell Launch Parameters",
+   "Net WebClient Casing Anomalies",
+   "Network Connection Initiated By Regsvr32.EXE",
+   "Non Interactive PowerShell Process Spawned",
+   "Potentially Suspicious Child Process Of Regsvr32",
+   "Potentially Suspicious Regsvr32 HTTP IP Pattern",
+   "Potentially Suspicious Regsvr32 HTTP/FTP Pattern",
+   "Scripting/CommandLine Process Spawned Regsvr32",
+   "Suspicious Execution of Powershell with Base64",
+   "Suspicious PowerShell Invocations - Specific",
+   "Suspicious PowerShell Parent Process"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-200722001847": {
+  "events": 657,
+  "alerts": 2,
+  "rules": [
+   "CurrentVersion Autorun Keys Modification",
+   "Suspicious PowerShell In Registry Run Keys"
+  ],
+  "tactics": [
+   "TA0003"
+  ],
+  "error": null
+ },
+ "SDWIN-200724174200": {
+  "events": 3719,
+  "alerts": 5,
+  "rules": [
+   "WMI ActiveScriptEventConsumers Activity Via Scrcons.EXE DLL Load",
+   "WMI Event Consumer Created Named Pipe",
+   "WMI Event Subscription",
+   "WMI Persistence",
+   "WMI Persistence - Script Event Consumer"
+  ],
+  "tactics": [
+   "TA0002",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200805020926": {
+  "events": 869,
+  "alerts": 1,
+  "rules": [
+   "Active Directory Replication from Non Machine Account - DcSync Indicator"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-200805034820": {
+  "events": 629,
+  "alerts": 0,
+  "rules": [],
+  "tactics": [
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200806012009": {
+  "events": 349,
+  "alerts": 0,
+  "rules": [],
+  "tactics": [
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200806015757": {
+  "events": 506,
+  "alerts": 1,
+  "rules": [
+   "SMB Create Remote File Admin Share"
+  ],
+  "tactics": [
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200806022635": {
+  "events": 3390,
+  "alerts": 0,
+  "rules": [],
+  "tactics": [
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200806030120": {
+  "events": 6046,
+  "alerts": 4,
+  "rules": [
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "PSScriptPolicyTest Creation By Uncommon Process",
+   "PowerShell Core DLL Loaded By Non PowerShell Process",
+   "Suspicious WSMAN Provider Image Loads"
+  ],
+  "tactics": [
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200806031938": {
+  "events": 1264,
+  "alerts": 2,
+  "rules": [
+   "Elevated System Shell Spawned From Uncommon Parent Location",
+   "Potentially Suspicious AccessMask Requested From LSASS"
+  ],
+  "tactics": [
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200806035621": {
+  "events": 2343,
+  "alerts": 2,
+  "rules": [
+   "HackTool - Covenant PowerShell Launcher",
+   "WmiPrvSE Spawned A Process"
+  ],
+  "tactics": [
+   "TA0002",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200806115603": {
+  "events": 4284,
+  "alerts": 11,
+  "rules": [
+   "Alternate PowerShell Hosts Pipe",
+   "LSASS Access From Non System Account",
+   "PSScriptPolicyTest Creation By Uncommon Process",
+   "Potentially Suspicious AccessMask Requested From LSASS",
+   "PowerShell Core DLL Loaded By Non PowerShell Process",
+   "Remote LSASS Process Access Through Windows Remote Management",
+   "Remote PowerShell Session Host Process (WinRM)",
+   "SCM Database Handle Failure",
+   "Suspicious Svchost Process Access",
+   "Suspicious WSMAN Provider Image Loads"
+  ],
+  "tactics": [
+   "TA0002",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200806130039": {
+  "events": 619,
+  "alerts": 1,
+  "rules": [
+   "ADSI-Cache File Creation By Uncommon Tool"
+  ],
+  "tactics": [
+   "TA0007"
+  ],
+  "error": null
+ },
+ "SDWIN-200807103913": {
+  "events": 6982,
+  "alerts": 6,
+  "rules": [
+   "LSASS Access From Non System Account",
+   "Local Accounts Discovery",
+   "Mimikatz Use",
+   "Password Dumper Activity on LSASS",
+   "Potential Credential Dumping Activity Via LSASS",
+   "Potentially Suspicious AccessMask Requested From LSASS"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-200904032946": {
+  "events": 4139,
+  "alerts": 14,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "Bypass UAC Using DelegateExecute",
+   "Bypass UAC via Fodhelper.exe",
+   "Group Membership Reconnaissance Via Whoami.EXE",
+   "HackTool - Empire PowerShell Launch Parameters",
+   "HackTool - Empire PowerShell UAC Bypass",
+   "Local Accounts Discovery",
+   "Net WebClient Casing Anomalies",
+   "Non Interactive PowerShell Process Spawned",
+   "Removal of Potential COM Hijacking Registry Keys",
+   "Suspicious Execution of Powershell with Base64",
+   "Suspicious PowerShell Invocations - Generic",
+   "Suspicious PowerShell Invocations - Generic - PowerShell Module",
+   "Suspicious PowerShell Invocations - Specific"
+  ],
+  "tactics": [
+   "TA0004"
+  ],
+  "error": null
+ },
+ "SDWIN-200914080546": {
+  "events": 12278,
+  "alerts": 8,
+  "rules": [
+   "A Member Was Added to a Security-Enabled Global Group",
+   "A Member Was Removed From a Security-Enabled Global Group",
+   "Local User Creation",
+   "New User Created Via Net.EXE",
+   "Process Creation Attempt via Wmic.EXE",
+   "WMIC Remote Command Execution",
+   "Windows Firewall Settings Have Been Changed",
+   "WmiPrvSE Spawned A Process"
+  ],
+  "tactics": [
+   "TA0002",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200916232559": {
+  "events": 790,
+  "alerts": 3,
+  "rules": [
+   "HackTool - Mimikatz Execution",
+   "Mimikatz Use",
+   "Operator Bloopers Cobalt Strike Modules"
+  ],
+  "tactics": [
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200917174542": {
+  "events": 8121,
+  "alerts": 3,
+  "rules": [
+   "Office Application Initiated Network Connection Over Uncommon Ports",
+   "Office Application Initiated Network Connection To Non-Local IP",
+   "Office Autorun Keys Modification"
+  ],
+  "tactics": [
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200918145959": {
+  "events": 5504,
+  "alerts": 4,
+  "rules": [
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "Office Application Initiated Network Connection Over Uncommon Ports",
+   "Office Application Initiated Network Connection To Non-Local IP",
+   "Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy"
+  ],
+  "tactics": [
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200921001437": {
+  "events": 6383,
+  "alerts": 11,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "HackTool - Empire PowerShell Launch Parameters",
+   "Local Accounts Discovery",
+   "Net WebClient Casing Anomalies",
+   "Non Interactive PowerShell Process Spawned",
+   "Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy",
+   "Potential WMI Lateral Movement WmiPrvSE Spawned PowerShell",
+   "Suspicious Execution of Powershell with Base64",
+   "Suspicious PowerShell Invocations - Specific",
+   "WmiPrvSE Spawned A Process"
+  ],
+  "tactics": [
+   "TA0002",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-200921175806": {
+  "events": 59399,
+  "alerts": 20,
+  "rules": [
+   "AMSI Bypass Pattern Assembly GetType",
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "Base64 Encoded PowerShell Command Detected",
+   "CurrentVersion Autorun Keys Modification",
+   "New Network Trace Capture Started Via Netsh.EXE",
+   "PSScriptPolicyTest Creation By Uncommon Process",
+   "Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy",
+   "Password Policy Enumerated",
+   "Potential Credential Dumping Activity Via LSASS",
+   "Potential Defense Evasion Via Raw Disk Access By Uncommon Tools",
+   "Potentially Suspicious AccessMask Requested From LSASS",
+   "Scheduled Task Creation Via Schtasks.EXE",
+   "Schtasks Creation Or Modification With SYSTEM Privileges",
+   "Suspicious Command Patterns In Scheduled Task Creation",
+   "Suspicious PowerShell Invocations - Specific",
+   "Suspicious Schtasks Schedule Type With High Privileges",
+   "WMI Persistence",
+   "Windows Firewall Settings Have Been Changed",
+   "Windows Shell/Scripting Processes Spawning Suspicious Programs"
+  ],
+  "tactics": [
+   "TA0003"
+  ],
+  "error": null
+ },
+ "SDWIN-200921230246": {
+  "events": 3590,
+  "alerts": 3,
+  "rules": [
+   "HackTool - Generic Process Access",
+   "HackTool - Rubeus Execution",
+   "Register new Logon Process by Rubeus"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-200922042230": {
+  "events": 1182,
+  "alerts": 5,
+  "rules": [
+   "Dynamic .NET Compilation Via Csc.EXE",
+   "Dynamic CSharp Compile Artefact",
+   "LSASS Access From Non System Account",
+   "Potentially Suspicious AccessMask Requested From LSASS",
+   "SysKey Registry Keys Access"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-201009173318": {
+  "events": 8947,
+  "alerts": 18,
+  "rules": [
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "Creation Of Non-Existent System DLL",
+   "Elevated System Shell Spawned From Uncommon Parent Location",
+   "Network Connection Initiated Via Notepad.EXE",
+   "PSScriptPolicyTest Creation By Uncommon Process",
+   "Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy",
+   "Potential DLL Sideloading Of Non-Existent DLLs From System Folders",
+   "Potentially Suspicious AccessMask Requested From LSASS",
+   "PowerShell Core DLL Loaded By Non PowerShell Process",
+   "Remote Thread Creation In Uncommon Target Image",
+   "SMB Create Remote File Admin Share",
+   "Suspicious WSMAN Provider Image Loads",
+   "T1047 Wmiprvse Wbemcomn DLL Hijack",
+   "Uncommon Process Access Rights For Target Image",
+   "WMIC Loading Scripting Libraries",
+   "WMIC Remote Command Execution",
+   "Wmiprvse Wbemcomn DLL Hijack",
+   "Wmiprvse Wbemcomn DLL Hijack - File"
+  ],
+  "tactics": [
+   "TA0002",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-201009183000": {
+  "events": 37814,
+  "alerts": 13,
+  "rules": [
+   "DCOM InternetExplorer.Application Iertutil DLL Hijack - Security",
+   "Network Connection Initiated Via Notepad.EXE",
+   "New Root or CA or AuthRoot Certificate to Store",
+   "Password Policy Enumerated",
+   "Potential Azure Browser SSO Abuse",
+   "Potential DCOM InternetExplorer.Application DLL Hijack",
+   "Potential DCOM InternetExplorer.Application DLL Hijack - Image Load",
+   "Potential System DLL Sideloading From Non System Locations",
+   "Potentially Suspicious Desktop Background Change Via Registry",
+   "Remote Thread Creation By Uncommon Source Image",
+   "SMB Create Remote File Admin Share",
+   "Uncommon Process Access Rights For Target Image",
+   "Windows Binaries Write Suspicious Extensions"
+  ],
+  "tactics": [
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-201012183248": {
+  "events": 1326,
+  "alerts": 3,
+  "rules": [
+   "Network Connection Initiated Via Notepad.EXE",
+   "Proxy Execution Via Wuauclt.EXE",
+   "Uncommon Process Access Rights For Target Image"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201017061100": {
+  "events": 1364,
+  "alerts": 4,
+  "rules": [
+   "Potential Process Reconnaissance via Wmic.EXE",
+   "Potential Remote SquiblyTwo Technique Execution",
+   "Uncommon Process Access Rights For Target Image",
+   "WMIC Loading Scripting Libraries"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201018195009": {
+  "events": 184,
+  "alerts": 8,
+  "rules": [
+   "LSASS Access From Non System Account",
+   "LSASS Dump Keyword In CommandLine",
+   "LSASS Process Memory Dump Files",
+   "Lsass Memory Dump via Comsvcs DLL",
+   "Potential Credential Dumping Activity Via LSASS",
+   "Potentially Suspicious AccessMask Requested From LSASS",
+   "Potentially Suspicious Rundll32 Activity",
+   "Process Memory Dump Via Comsvcs.DLL"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-201018225619": {
+  "events": 118,
+  "alerts": 7,
+  "rules": [
+   "HackTool - Dumpert Process Dumper Default File",
+   "HackTool - Dumpert Process Dumper Execution",
+   "Hacktool Execution - Imphash",
+   "LSASS Memory Access by Tool With Dump Keyword In Name",
+   "Potential Credential Dumping Activity Via LSASS",
+   "Potentially Suspicious AccessMask Requested From LSASS",
+   "Suspicious Process Access to LSASS with Dbgcore/Dbghelp DLLs"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-201019002900": {
+  "events": 915,
+  "alerts": 4,
+  "rules": [
+   "Copying Sensitive Files with Credential Data",
+   "Legitimate Application Writing Files In Uncommon Location",
+   "Potential SAM Database Dump",
+   "Suspicious Volume Shadow Copy VSS_PS.dll Load"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-201019033054": {
+  "events": 286,
+  "alerts": 9,
+  "rules": [
+   "Dumping of Sensitive Hives Via Reg.EXE",
+   "First Time Seen Remote Named Pipe",
+   "PUA - Sysinternal Tool Execution - Registry",
+   "PUA - Sysinternals Tools Execution - Registry",
+   "Potential Execution of Sysinternals Tools",
+   "PsExec Service Child Process Execution as LOCAL SYSTEM",
+   "PsExec Service Execution",
+   "PsExec Service File Creation",
+   "Psexec Execution"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-201019224718": {
+  "events": 122,
+  "alerts": 4,
+  "rules": [
+   "Common Autorun Keys Modification",
+   "Potential Persistence Via Logon Scripts - CommandLine",
+   "Potential Persistence Via Logon Scripts - Registry",
+   "Suspicious Environment Variable Has Been Registered"
+  ],
+  "tactics": [
+   "TA0003"
+  ],
+  "error": null
+ },
+ "SDWIN-201019232515": {
+  "events": 509,
+  "alerts": 5,
+  "rules": [
+   "Mavinject Inject DLL Into Running Process",
+   "Potential Binary Or Script Dropper Via PowerShell",
+   "Remote Thread Creation In Uncommon Target Image",
+   "Renamed Mavinject.EXE Execution",
+   "Uncommon Process Access Rights For Target Image"
+  ],
+  "tactics": [
+   "TA0004",
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201020013208": {
+  "events": 163,
+  "alerts": 0,
+  "rules": [],
+  "tactics": [
+   "TA0006",
+   "TA0009"
+  ],
+  "error": null
+ },
+ "SDWIN-201021001911": {
+  "events": 2366,
+  "alerts": 2,
+  "rules": [
+   "Firewall Rule Deleted Via Netsh.EXE",
+   "New Firewall Rule Added Via Netsh.EXE"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201021204544": {
+  "events": 437,
+  "alerts": 6,
+  "rules": [
+   "Abused Debug Privilege by Arbitrary Parent Processes",
+   "Non Interactive PowerShell Process Spawned",
+   "Potential Persistence Attempt Via Existing Service Tampering",
+   "PowerShell as a Service in Registry",
+   "Suspicious PowerShell Parent Process",
+   "Suspicious Service Path Modification"
+  ],
+  "tactics": [
+   "TA0003",
+   "TA0004"
+  ],
+  "error": null
+ },
+ "SDWIN-201021232814": {
+  "events": 68,
+  "alerts": 1,
+  "rules": [
+   "Detected Windows Software Discovery"
+  ],
+  "tactics": [
+   "TA0007"
+  ],
+  "error": null
+ },
+ "SDWIN-201022002145": {
+  "events": 1221,
+  "alerts": 5,
+  "rules": [
+   "HH.EXE Execution",
+   "HTML Help HH.EXE Suspicious Child Process",
+   "Legitimate Application Writing Files In Uncommon Location",
+   "Potential Binary Or Script Dropper Via PowerShell",
+   "Uncommon Process Access Rights For Target Image"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201022013121": {
+  "events": 1291,
+  "alerts": 3,
+  "rules": [
+   "Control Panel Items",
+   "Uncommon Process Access Rights For Target Image",
+   "Unsigned DLL Loaded by Windows Utility"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201022015432": {
+  "events": 1166,
+  "alerts": 6,
+  "rules": [
+   "Bypass UAC via CMSTP",
+   "CMSTP Execution Process Access",
+   "CMSTP UAC Bypass via COM Object Access",
+   "Local Accounts Discovery",
+   "UAC Bypass via ICMLuaUtil",
+   "Unusual Parent Process For Cmd.EXE"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201022022144": {
+  "events": 1151,
+  "alerts": 4,
+  "rules": [
+   "Legitimate Application Writing Files In Uncommon Location",
+   "Remotely Hosted HTA File Executed Via Mshta.EXE",
+   "Suspicious JavaScript Execution Via Mshta.EXE",
+   "Uncommon Process Access Rights For Target Image"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201022025808": {
+  "events": 1127,
+  "alerts": 5,
+  "rules": [
+   "MSHTA Execution with Suspicious File Extensions",
+   "Non Interactive PowerShell Process Spawned",
+   "Suspicious MSHTA Child Process",
+   "Suspicious PowerShell Parent Process",
+   "Wscript Shell Run In CommandLine"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201022035214": {
+  "events": 1553,
+  "alerts": 8,
+  "rules": [
+   "Potential Binary Or Script Dropper Via PowerShell",
+   "Potential Dropper Script Execution Via WScript/CScript/MSHTA",
+   "Script Interpreter Execution From Suspicious Folder",
+   "Startup Folder File Write",
+   "Suspicious MSHTA Child Process",
+   "Suspicious Startup Folder Persistence",
+   "Uncommon Process Access Rights For Target Image",
+   "Windows Shell/Scripting Processes Spawning Suspicious Programs"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201022042947": {
+  "events": 25993,
+  "alerts": 27,
+  "rules": [
+   "ADSI-Cache File Creation By Uncommon Tool",
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "DNS Server Discovery Via LDAP Query",
+   "HackTool - PurpleSharp Execution",
+   "Kerberoasting Activity - Initial Query",
+   "Modification of IE Registry Settings",
+   "Non Interactive PowerShell Process Spawned",
+   "PSScriptPolicyTest Creation By Uncommon Process",
+   "Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy",
+   "Password Policy Enumerated",
+   "PowerShell Core DLL Loaded By Non PowerShell Process",
+   "Remote PowerShell Session Host Process (WinRM)",
+   "Suspicious Kerberos RC4 Ticket Encryption",
+   "Suspicious Processes Spawned by WinRM",
+   "Suspicious WSMAN Provider Image Loads"
+  ],
+  "tactics": [
+   "TA0006",
+   "TA0007",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-201023020513": {
+  "events": 1316,
+  "alerts": 3,
+  "rules": [
+   "DLL Execution Via Register-cimprovider.exe",
+   "Potential Binary Or Script Dropper Via PowerShell",
+   "Uncommon Process Access Rights For Target Image"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201023023651": {
+  "events": 424,
+  "alerts": 4,
+  "rules": [
+   "File Download Via Bitsadmin",
+   "File Download Via Bitsadmin To A Suspicious Target Folder",
+   "File With Suspicious Extension Downloaded Via Bitsadmin",
+   "Suspicious Download From File-Sharing Website Via Bitsadmin"
+  ],
+  "tactics": [
+   "TA0003",
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201023031210": {
+  "events": 692,
+  "alerts": 5,
+  "rules": [
+   "HackTool - Generic Process Access",
+   "HackTool - PurpleSharp Execution",
+   "Remote Thread Creation In Uncommon Target Image",
+   "Suspicious Process Parents",
+   "Uncommon Process Access Rights For Target Image"
+  ],
+  "tactics": [
+   "TA0004",
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201026235835": {
+  "events": 282,
+  "alerts": 1,
+  "rules": [
+   "HackTool - Mimikatz Execution"
+  ],
+  "tactics": [
+   "TA0004",
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201028191914": {
+  "events": 120,
+  "alerts": 0,
+  "rules": [],
+  "tactics": [
+   "TA0004",
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-201029001615": {
+  "events": 2395,
+  "alerts": 2,
+  "rules": [
+   "New Firewall Rule Added Via Netsh.EXE",
+   "Potential Vcruntime140 DLL Sideloading"
+  ],
+  "tactics": [
+   "TA0002"
+  ],
+  "error": null
+ },
+ "SDWIN-201029202324": {
+  "events": 267,
+  "alerts": 5,
+  "rules": [
+   "ADSI-Cache File Creation By Uncommon Tool",
+   "DNS Server Discovery Via LDAP Query",
+   "HackTool - SharpView Execution",
+   "PCRE.NET Package Image Load",
+   "PCRE.NET Package Temp Files"
+  ],
+  "tactics": [
+   "TA0002"
+  ],
+  "error": null
+ },
+ "SDWIN-201102041306": {
+  "events": 110,
+  "alerts": 0,
+  "rules": [],
+  "tactics": [
+   "TA0002"
+  ],
+  "error": null
+ },
+ "SDWIN-201102163918": {
+  "events": 451,
+  "alerts": 1,
+  "rules": [
+   "PUA - Seatbelt Execution"
+  ],
+  "tactics": [
+   "TA0007"
+  ],
+  "error": null
+ },
+ "SDWIN-201219070027": {
+  "events": 1041,
+  "alerts": 6,
+  "rules": [
+   "Scheduled Task Creation Via Schtasks.EXE",
+   "Schtasks Creation Or Modification With SYSTEM Privileges",
+   "Suspicious Command Patterns In Scheduled Task Creation",
+   "Suspicious SYSTEM User Process Creation",
+   "Suspicious Schtasks Schedule Type With High Privileges"
+  ],
+  "tactics": [
+   "TA0002",
+   "TA0003",
+   "TA0004",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-201219075059": {
+  "events": 2657,
+  "alerts": 2,
+  "rules": [
+   "Suspicious SYSTEM User Process Creation"
+  ],
+  "tactics": [
+   "TA0002",
+   "TA0003",
+   "TA0004",
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-210314014019": {
+  "events": 10487,
+  "alerts": 9,
+  "rules": [
+   "Exchange Set OabVirtualDirectory ExternalUrl Property",
+   "Local Accounts Discovery",
+   "Potential CobaltStrike Process Patterns",
+   "Potential Vcruntime140 DLL Sideloading",
+   "ProxyLogon MSExchange OabVirtualDirectory",
+   "Python Initiated Connection",
+   "Suspicious Process By Web Server Process",
+   "Suspicious SYSTEM User Process Creation",
+   "Whoami.EXE Execution From Privileged Process"
+  ],
+  "tactics": [
+   "TA0003",
+   "TA0002"
+  ],
+  "error": null
+ },
+ "SDWIN-210427020247": {
+  "events": 285,
+  "alerts": 0,
+  "rules": [],
+  "tactics": [
+   "TA0008"
+  ],
+  "error": null
+ },
+ "SDWIN-210611210814": {
+  "events": 2611,
+  "alerts": 11,
+  "rules": [
+   "Abused Debug Privilege by Arbitrary Parent Processes",
+   "CobaltStrike Named Pipe",
+   "Meterpreter or Cobalt Strike Getsystem Service Installation - Security",
+   "New Service Creation Using Sc.EXE",
+   "Potential Meterpreter/CobaltStrike Activity",
+   "Privilege Escalation via Named Pipe Impersonation",
+   "Stop Windows Service Via Sc.EXE",
+   "Suspicious Curl.EXE Download",
+   "Suspicious File Download From IP Via Curl.EXE",
+   "Suspicious SYSTEM User Process Creation",
+   "Uncommon Process Access Rights For Target Image"
+  ],
+  "tactics": [
+   "TA0004",
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-220630130349": {
+  "events": 13645,
+  "alerts": 5,
+  "rules": [
+   "Audit Policy Tampering Via Auditpol",
+   "Important Windows Event Auditing Disabled",
+   "Potential Defense Evasion Via Raw Disk Access By Uncommon Tools",
+   "Potentially Suspicious AccessMask Requested From LSASS",
+   "Windows Event Auditing Disabled"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-220703123711": {
+  "events": 8705,
+  "alerts": 0,
+  "rules": [],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-220705170038": {
+  "events": 25208,
+  "alerts": 4,
+  "rules": [
+   "EVTX Created In Uncommon Location",
+   "ISO Image Mounted",
+   "Potential EventLog File Location Tampering",
+   "Suspicious Eventlog Clearing or Configuration Change Activity"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-220708104215": {
+  "events": 6563,
+  "alerts": 7,
+  "rules": [
+   "Alternate PowerShell Hosts - PowerShell Module",
+   "Alternate PowerShell Hosts Pipe",
+   "Malicious PowerShell Commandlets - PoshModule",
+   "Malicious PowerShell Commandlets - ScriptBlock",
+   "PSScriptPolicyTest Creation By Uncommon Process",
+   "PowerShell Core DLL Loaded By Non PowerShell Process",
+   "Suspicious WSMAN Provider Image Loads"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-220708104300": {
+  "events": 7511,
+  "alerts": 1,
+  "rules": [
+   "Non Interactive PowerShell Process Spawned"
+  ],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-220803205800": {
+  "events": 6133,
+  "alerts": 0,
+  "rules": [],
+  "tactics": [
+   "TA0005"
+  ],
+  "error": null
+ },
+ "SDWIN-230718150800": {
+  "events": 0,
+  "alerts": 0,
+  "rules": [],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": "HTTPStatusError(\"Client error '404 Not Found' for url 'https://raw.githubusercontent.com/OTRF/Security-Datasets/master/datasets/atomic/windows/credential_access/host/cmd_copy_ntds_from_volume_shadow_c"
+ },
+ "SDWIN-230718151900": {
+  "events": 11184,
+  "alerts": 7,
+  "rules": [
+   "Invocation of Active Directory Diagnostic Tool (ntdsutil.exe)",
+   "NTDS.DIT Created",
+   "Password Policy Enumerated",
+   "Suspicious Process Patterns NTDS.DIT Exfil",
+   "Suspicious Usage Of Active Directory Diagnostic Tool (ntdsutil.exe)",
+   "Suspicious Volume Shadow Copy VSS_PS.dll Load",
+   "Sysmon Blocked File Shredding"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ },
+ "SDWIN-230720004300": {
+  "events": 13969,
+  "alerts": 9,
+  "rules": [
+   "AD Privileged Users or Groups Reconnaissance",
+   "AMSI Bypass Pattern Assembly GetType",
+   "HackTool - Empire PowerShell Launch Parameters",
+   "Non Interactive PowerShell Process Spawned",
+   "Password Policy Enumerated",
+   "PowerShell Base64 Encoded FromBase64String Cmdlet",
+   "Suspicious Execution of Powershell with Base64",
+   "Suspicious PowerShell Invocations - Specific",
+   "Sysmon Blocked File Shredding"
+  ],
+  "tactics": [
+   "TA0006"
+  ],
+  "error": null
+ }
+}

@@ -1,0 +1,84 @@
+import json
+
+from fakes import KeywordEmbedding
+from test_graph import VALID
+
+from triage.eval.metrics import score
+from triage.eval.run import Case, run_eval
+from triage.schemas import DatasetLabel, Incident, Verdict
+from triage.tools.memory import IncidentMemory
+
+
+def _verdict(tactic="TA0006", techs=("T1003",)):
+    return Verdict.model_validate({**VALID, "tactic_id": tactic,
+                                   "techniques": [{"technique_id": t, "confidence": 0.9 - i * 0.1}
+                                                  for i, t in enumerate(techs)]})
+
+
+LABEL = DatasetLabel(dataset_id="D", title="t", techniques=["T1003.001"], tactics=["TA0006", "TA0005"])
+
+
+def test_score_tactic_any_label():
+    assert score(_verdict(tactic="TA0005"), LABEL)["tactic_ok"] is True
+    assert score(_verdict(tactic="TA0011"), LABEL)["tactic_ok"] is False
+
+
+def test_score_lenient_parent_match():
+    s = score(_verdict(techs=("T1003",)), LABEL)
+    assert s["tech_top1_lenient"] is True
+    assert s["tech_top1_strict"] is False
+
+
+def test_score_top3():
+    s = score(_verdict(techs=("T1112", "T1059", "T1003.001")), LABEL)
+    assert s["tech_top1_strict"] is False
+    assert s["tech_top3_strict"] is True
+    assert s["tech_top3_lenient"] is True
+
+
+def test_score_none_all_false():
+    assert not any(score(None, LABEL).values())
+
+
+LABELS = [DatasetLabel(dataset_id=i, title=i, techniques=["T1003.001"], tactics=["TA0006"])
+          for i in ("dev1", "dev2", "test1", "test2")]
+SPLIT = {"dev": ["dev1", "dev2"], "test": ["test1", "test2"]}
+
+
+def _load(dataset_id):
+    return Case(dataset_id, Incident(id=dataset_id, dataset_id=dataset_id, alerts=[], detection_miss=True,
+                                     status="running"), [], [])
+
+
+def _fake(case, repeat):
+    return {"verdict": _verdict(), "tool_calls": 2}
+
+
+def test_run_eval_resumes(tmp_path):
+    kw = dict(labels=LABELS, split_ids=SPLIT, load_case=_load, registry={"F": _fake}, out_root=tmp_path,
+              run_id="r1", chart=False)
+    out = run_eval("test", ["F"], repeats=2, **kw)
+    rows = (out / "results.jsonl").read_text().splitlines()
+    assert len(rows) == 4  # 1 system x 2 recordings x 2 repeats
+    out = run_eval("test", ["F"], repeats=2, **kw)
+    assert len((out / "results.jsonl").read_text().splitlines()) == 4  # second run adds 0 rows
+    summary = json.loads((out / "summary.json").read_text())
+    assert summary["F"]["tactic_acc"] == 1.0 and summary["F"]["n"] == 4
+
+
+def test_test_split_never_in_memory(tmp_path):
+    memory = IncidentMemory(tmp_path / "mem", embedding_function=KeywordEmbedding())
+    memory.add("stale-test1", "left over from an earlier run", _verdict())
+    seen = []
+
+    def agent(case, mem):
+        seen.append((case.dataset_id, sorted(mem.ids())))
+        return {"verdict": _verdict(), "tool_calls": 3}
+
+    run_eval("test", ["A"], labels=LABELS, split_ids=SPLIT, load_case=_load, agent=agent, memory=memory,
+             empty_memory=IncidentMemory(tmp_path / "empty", embedding_function=KeywordEmbedding()),
+             out_root=tmp_path, run_id="r2", chart=False)
+    assert set(memory.ids()) <= set(SPLIT["dev"])
+    assert set(memory.ids()) == set(SPLIT["dev"])  # warmed with the agent's own dev verdicts
+    test_calls = [m for d, m in seen if d.startswith("test")]
+    assert test_calls and all(set(m) == set(SPLIT["dev"]) for m in test_calls)

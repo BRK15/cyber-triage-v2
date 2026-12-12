@@ -34,6 +34,34 @@ def run(dataset_id: str) -> None:
     typer.echo(incident.verdict.model_dump_json(indent=2) if incident.verdict else f"error: {incident.error}")
 
 
+@app.command("eval")
+def eval_cmd(
+    split: str = typer.Option("test", help="dev or test"),
+    systems: str = typer.Option("S,C,P,A,A_nomem", help="Comma-separated: S, C, P, A, A_nomem"),
+    repeats: int = typer.Option(1, min=1),
+    subset: int = typer.Option(None, help="Only the first N recordings of the split"),
+    model: str = typer.Option("default", help="groq, gemini, ollama, or default (LLM_CHAIN order)"),
+    run_id: str = typer.Option(None, help="Results folder; reuse it to resume. Default: {split}-{model}"),
+) -> None:
+    """Score systems against ATT&CK labels; writes eval/results/{run_id}/. Safe to re-run: resumes."""
+    from triage.config import get_settings
+    from triage.eval.run import SYSTEMS, run_eval
+    from triage.llm import get_chat_models
+
+    chosen = [s.strip() for s in systems.split(",") if s.strip()]
+    unknown = set(chosen) - set(SYSTEMS)
+    if unknown or split not in ("dev", "test"):
+        raise typer.BadParameter(f"unknown systems {sorted(unknown)} or split {split!r}")
+    s = get_settings()
+    settings = s if model == "default" else s.model_copy(update={"llm_chain": [model]})
+    models = get_chat_models(settings) if set(chosen) - {"S"} else None
+    name = model if model != "default" else "+".join(settings.llm_chain)
+    out = run_eval(split, chosen, repeats=repeats, subset=subset, model=name, run_id=run_id, models=models,
+                   log=typer.echo)
+    typer.echo((out / "summary.md").read_text(encoding="utf-8"))
+    typer.echo(f"results: {out}")
+
+
 @datasets_app.command("fetch")
 def datasets_fetch(dataset_id: str) -> None:
     """Download and normalise one recording."""

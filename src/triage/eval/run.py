@@ -2,8 +2,9 @@
 
 Systems: S (Sigma tags), C (v1 fixed pipeline), P (single prompt), A (agent), A_nomem (agent, empty memory).
 Resumable: results.jsonl is append-only; a (system, recording, repeat) row without an error is never re-run.
-Leakage guard: memory is cleared, warmed with A's own verdicts on the dev split only, and never
-written during the test run (the eval graph has no approve/execute nodes, so nothing is closed).
+Leakage guard: on test, memory is cleared, warmed with A's own verdicts on the dev split only, and never
+written during the run (the eval graph has no approve/execute nodes, so nothing is closed). On dev,
+A runs with empty memory, so a dev recording never sees its own earlier verdict.
 """
 
 import json
@@ -151,10 +152,12 @@ def run_eval(split: str, systems: list[str], repeats: int = 1, subset: int | Non
             from triage.config import get_settings
             memory = memory or get_memory()
             empty_memory = empty_memory or IncidentMemory(get_settings().data_dir / "memory_empty")
-        if "A" in systems:
+        empty_memory.clear()
+        if split != "test":
+            memory = empty_memory  # dev verdicts in memory would leak each dev recording's own answer
+        elif "A" in systems:
             log(f"warming memory on {len(split_ids['dev'])} dev recordings")
             warm_memory(memory, split_ids["dev"], agent, load_case, out / "memory_warm.json")
-        empty_memory.clear()
         registry.setdefault("A", lambda c, r: agent(c, memory))
         registry.setdefault("A_nomem", lambda c, r: agent(c, empty_memory))
 

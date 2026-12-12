@@ -82,3 +82,20 @@ def test_test_split_never_in_memory(tmp_path):
     assert set(memory.ids()) == set(SPLIT["dev"])  # warmed with the agent's own dev verdicts
     test_calls = [m for d, m in seen if d.startswith("test")]
     assert test_calls and all(set(m) == set(SPLIT["dev"]) for m in test_calls)
+
+
+def test_dev_split_has_no_self_leak_and_no_warmup(tmp_path):
+    """On dev, memory holds no dev verdicts (self-leak) and --subset triggers no 30-case warm-up."""
+    memory = IncidentMemory(tmp_path / "mem", embedding_function=KeywordEmbedding())
+    memory.add("dev2", "earlier verdict for this very recording", _verdict())
+    seen = []
+
+    def agent(case, mem):
+        seen.append((case.dataset_id, sorted(mem.ids())))
+        return {"verdict": _verdict(), "tool_calls": 3}
+
+    run_eval("dev", ["A"], subset=1, labels=LABELS, split_ids=SPLIT, load_case=_load, agent=agent,
+             memory=memory,
+             empty_memory=IncidentMemory(tmp_path / "empty", embedding_function=KeywordEmbedding()),
+             out_root=tmp_path, run_id="r3", chart=False)
+    assert seen == [("dev1", [])]  # one agent call, empty memory

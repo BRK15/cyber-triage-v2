@@ -87,3 +87,31 @@ def test_prompt_has_no_attack_tags():
     for call in model.calls:
         for m in call:
             assert "attack.t" not in str(m.content).lower()
+
+
+@tool
+def big_search(filters: dict[str, str]) -> str:
+    """Fake event search returning a near-cap result, like a real 50-row page."""
+    return json.dumps({"total": 300, "rows": ["x" * 60] * 60})[:3900]
+
+
+def test_prompt_stays_under_context_budget():
+    """Regression: Groq free tier rejects any request over 8K tokens. History must be compacted."""
+    from langchain_core.messages import ToolMessage
+
+    from triage.agent.graph import CONTEXT_CHARS
+
+    searches = [_call("big_search", {"filters": {"n": str(i)}}, i) for i in range(10)]
+    responses = [*searches, _call("finish", VALID, 99)]
+    model = ScriptedChatModel(responses=responses)
+    graph = build_graph([model], [big_search], step_cap=12)
+    state = graph.invoke(initial_state(_incident(), EVENTS), {"recursion_limit": 100})
+
+    assert state["verdict"] is not None
+    for prompt in model.calls:
+        assert sum(len(str(m.content)) for m in prompt) <= CONTEXT_CHARS
+    last_prompt = model.calls[-1]
+    assert last_prompt[0].content == state["messages"][0].content  # system prompt intact
+    newest = [m for m in last_prompt if isinstance(m, ToolMessage)][-1]
+    assert len(newest.content) > 3000  # the newest result is kept whole
+    assert len(state["messages"][3].content) > 3000  # stored history is not mutated

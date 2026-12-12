@@ -26,6 +26,10 @@ from triage.tools.events import MAX_CHARS, _slim
 PROMPTS = Path(__file__).parent / "prompts"
 MAX_FINISH_ATTEMPTS = 3
 RAW_SAMPLE_ROWS = 40
+# Prompt budget per LLM call (message text only). Groq free tier caps a request at 8K tokens
+# including tool schemas (~1K) and the reply; JSON runs ~3 chars/token, so 14K chars ≈ 4.7K tokens.
+CONTEXT_CHARS = 14_000
+STUB_CHARS = 200
 INTERESTING_IDS = {1, 3, 7, 8, 10, 11, 12, 13, 17, 22, 4104, 4624, 4625, 4648, 4662, 4672, 4688,
                    4697, 4698, 4720, 4732, 5140, 5145, 7045}
 
@@ -38,6 +42,24 @@ def _finish_tool() -> dict:
 
 
 FINISH_TOOL = _finish_tool()
+
+
+def fit_context(messages: list, budget: int = CONTEXT_CHARS) -> list:
+    """Shrink the oldest tool results to stubs until the prompt fits the budget.
+
+    Returns a new list; the graph state keeps every result whole. Tool messages keep their
+    tool_call_id, so every tool call still has its paired result (providers require that).
+    """
+    out = list(messages)
+    total = sum(len(str(m.content)) for m in out)
+    for i, m in enumerate(out[:-1]):  # never the newest message
+        if total <= budget:
+            break
+        if isinstance(m, ToolMessage) and len(str(m.content)) > STUB_CHARS:
+            stub = str(m.content)[:STUB_CHARS] + " …[older result truncated to fit context; re-run if needed]"
+            total -= len(str(m.content)) - len(stub)
+            out[i] = m.model_copy(update={"content": stub})
+    return out
 
 
 def _raw_sample(events: list[Event]) -> str:
@@ -86,7 +108,7 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
     finish_llm = chain(models, lambda m: m.bind_tools([FINISH_TOOL]))
 
     def agent(state: TriageState, config):
-        return {"messages": [agent_llm.invoke(state["messages"], config)]}
+        return {"messages": [agent_llm.invoke(fit_context(state["messages"]), config)]}
 
     def route_agent(state: TriageState) -> str:
         calls = state["messages"][-1].tool_calls if isinstance(state["messages"][-1], AIMessage) else []
@@ -112,7 +134,7 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
         reason = ("Step limit reached." if state["steps"] >= step_cap
                   else "You did not call a tool.")
         nudge = HumanMessage(f"{reason} Call the finish tool now with your best verdict.")
-        return {"messages": [nudge, finish_llm.invoke([*state["messages"], nudge], config)]}
+        return {"messages": [nudge, finish_llm.invoke(fit_context([*state["messages"], nudge]), config)]}
 
     def finish(state: TriageState):
         last = state["messages"][-1]
@@ -138,7 +160,7 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
         return {"verdict": verdict, "incident": incident, "messages": acks}
 
     def retry_finish(state: TriageState, config):
-        return {"messages": [finish_llm.invoke(state["messages"], config)]}
+        return {"messages": [finish_llm.invoke(fit_context(state["messages"]), config)]}
 
     def route_finish(state: TriageState) -> str:
         if state["verdict"] is not None:

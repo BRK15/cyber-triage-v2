@@ -25,5 +25,7 @@ Portfolio flagship for B Revanth Kumar (GitHub BRK15). LangGraph agent that tria
 - Sigma ATT&CK tags must never reach the agent or LLM baselines (only baseline S).
 - All heavy data under `data/` (gitignored) on D:.
 
-## Status at handoff (2026-12-12)
-Tasks 1–5, 7 complete. Task 6 code done; live smoke `uv run triage run SDWIN-190518201922` waits for GROQ/GEMINI keys in `.env`. Task 8 (FastAPI) implemented, 49 tests green. Next: Task 9 React dashboard. Sigma coverage 90/99 (`eval/coverage.md`); SDWIN-230718150800 unavailable upstream.
+## Status at handoff (2026-12-12, evening)
+Tasks 1-9, 11 complete; Task 10 (Telegram) deferred by user. Task 12 code done, eval PAUSED waiting for Groq/Gemini daily quota. Task 13 deploy code done (Docker fresh-clone test passed); demo recording, GitHub push and HF Space wait for quota and user OK.
+- Local Ollama qwen2.5:7b (models on D:\ollama\models) proved too weak for the agent (dev tactic 10-40%); user chose: LLM systems on Groq->Gemini, test `--subset 30`, over 2-3 days. Resume steps are the last lines of the ledger.
+- Baseline S on full test split (n=70): tactic 52.9%.

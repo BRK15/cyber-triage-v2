@@ -8,6 +8,11 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.29.0",
+    "langchain-core>=1.9.4",
+    "langchain-google-genai>=4.6.0",
+    "langchain-groq>=1.2.1",
+    "langchain-ollama>=1.2.0",
+    "langfuse>=5.3.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "pysigma-pipeline-sysmon>=3.0.0",
@@ -29,3 +34,11 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

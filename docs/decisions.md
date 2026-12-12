@@ -8,3 +8,9 @@ Running log of technical choices made while building, with the reason for each.
 - **Spike result:** 2,426 SigmaHQ Windows rules loaded with 0 errors (~30 s). The Empire DCSync recording fired "Active Directory Replication from Non Machine Account - DcSync Indicator" (T1003.006), matching its ground-truth label.
 - **Rejected:** the `sigma match` CLI (one log source per file, our recordings mix many) and Chainsaw (extra Rust binary, field mapping file).
 - **Noise filter:** rules with level `informational` are dropped; they fire in nearly every recording (e.g. "User Logoff Event").
+
+## LLM providers (Task 4)
+- **Chain:** Groq → Gemini → local Ollama, in `LLM_CHAIN` order. A provider with no key is skipped; any error (including HTTP 429 after the client's own retries) falls through to the next provider.
+- **Defaults (Dec 2026 free tiers):** Groq `openai/gpt-oss-120b` (30 req/min, 8K tokens/min, 1K req/day); Gemini `gemini-3.8-flash` (~5 req/min). Groq retired Llama 3.3 from its free tier in 2026.
+- **Consequence:** free-tier token limits make live runs slow (a few agent steps per minute), so eval runs use a local model through Ollama, and the live demo shows pre-recorded runs plus a rate-limited live button.
+- **Retries:** each provider client's built-in exponential backoff, `max_retries=4`.

@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     gemini_api_key: str = ""
     ollama_model: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
+    gemini_model: str = "gemini-3.8-flash"
+    ollama_base_url: str = "http://localhost:11434"
+    max_retries: int = 4
     llm_chain: list[str] = ["groq", "gemini", "ollama"]
 
     # Threat intel

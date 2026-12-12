@@ -1,0 +1,10 @@
+# Local data, caches, models (lives on D:, never committed)
+data/
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+web/node_modules/
+web/dist/

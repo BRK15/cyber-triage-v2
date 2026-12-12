@@ -1,0 +1,38 @@
+"""Settings loaded from environment variables / .env. Secrets never live in code."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # LLM providers, tried in llm_chain order; providers without a key are skipped.
+    groq_api_key: str = ""
+    gemini_api_key: str = ""
+    ollama_model: str = ""
+    llm_chain: list[str] = ["groq", "gemini", "ollama"]
+
+    # Threat intel
+    virustotal_api_key: str = ""
+    abuseipdb_api_key: str = ""
+
+    # Tracing
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_host: str = "https://cloud.langfuse.com"
+
+    # Approval notifications (n8n -> Telegram)
+    n8n_webhook_url: str = ""
+
+    data_dir: Path = Path("./data")
+    agent_mode: Literal["single", "multi"] = "single"
+    step_cap: int = 12
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

@@ -27,7 +27,7 @@ def main() -> None:
     done = json.loads(OUT_JSON.read_text()) if OUT_JSON.exists() else {}
     labels = list_datasets()
     for i, label in enumerate(labels, 1):
-        if label.dataset_id in done:
+        if label.dataset_id in done and not done[label.dataset_id]["error"]:
             continue
         t = time.time()
         try:
@@ -70,7 +70,7 @@ def write_markdown(done: dict) -> None:
         c, n = per_tactic[ta]
         lines.append(f"| {ta} {TACTIC_NAMES.get(ta, '')} | {c} | {n} |")
     lines += ["", "Recordings with no alerts are triaged from a raw-event sample (design §6.1)."]
-    OUT_MD.write_text("\n".join(lines) + "\n")
+    OUT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Sigma caught {caught}/{len(ok)}")
 
 

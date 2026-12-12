@@ -32,3 +32,10 @@ def test_ollama_context_window_fits_agent_prompt():
     """Ollama's default context (2-4K tokens) silently truncates the agent prompt."""
     models = get_chat_models(Settings(_env_file=None, ollama_model="q"))
     assert models[0].num_ctx == 8192
+
+
+def test_ollama_output_is_capped_and_times_out():
+    """A degenerate generation filled the 8K window and Ollama context-shifted forever (dev run)."""
+    m = get_chat_models(Settings(_env_file=None, ollama_model="q"))[0]
+    assert m.num_predict == 1024
+    assert m.client_kwargs["timeout"] == 300

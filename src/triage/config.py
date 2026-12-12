@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.8-flash"
     ollama_base_url: str = "http://localhost:11434"
     ollama_num_ctx: int = 8192  # Ollama default (2-4K) silently truncates the agent prompt
+    ollama_num_predict: int = 1024  # verdict ~300 tokens; uncapped, a looping model context-shifts forever
+    ollama_timeout_s: int = 300
     max_retries: int = 4
     llm_chain: list[str] = ["groq", "gemini", "ollama"]
 

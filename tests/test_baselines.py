@@ -73,3 +73,8 @@ def test_single_prompt_gets_same_attack_check_as_agent():
     v = baseline_single_prompt(_incident(), EVENTS, [model], attack=META)
     assert v.tactic_id == "TA0005"
     assert "TA0005" in str(model.calls[1][-1].content)
+
+
+def test_baseline_accepts_verdict_written_as_json_text():
+    model = ScriptedChatModel(responses=[AIMessage(content="```json\n" + json.dumps(VALID) + "\n```")])
+    assert baseline_single_prompt(_incident(), EVENTS, [model]).tactic_id == "TA0005"

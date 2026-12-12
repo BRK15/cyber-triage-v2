@@ -16,7 +16,7 @@ from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from pydantic import ValidationError
 
 from triage.agent.attack_check import attack_meta, check_attack, repair
-from triage.agent.graph import CONTEXT_CHARS, FINISH_TOOL, _raw_sample
+from triage.agent.graph import CONTEXT_CHARS, FINISH_TOOL, _raw_sample, text_finish_args
 from triage.config import get_settings
 from triage.llm import chain
 from triage.schemas import Event, Incident, TechniqueGuess, Verdict
@@ -69,9 +69,10 @@ def _synthesize(models: list[BaseChatModel], context: str, attack: dict | None =
         reply = llm.invoke(messages)
         call = next((c for c in getattr(reply, "tool_calls", None) or [] if c["name"] == "finish"), None)
         try:
-            if call is None:
+            args = call["args"] if call else text_finish_args(reply)
+            if args is None:
                 raise ValueError("no finish tool call")
-            verdict = Verdict.model_validate(call["args"])
+            verdict = Verdict.model_validate(args)
             problem = check_attack(verdict, attack) if attack else None
             if problem and attempt == SYNTH_ATTEMPTS - 1:
                 return repair(verdict, attack)

@@ -5,12 +5,13 @@ agent ──tool calls──► tools ──► agent ... (until `finish` or the
   ├─ finish call ─► finish ─► END
   └─ no tool call ─► force_finish ─► finish
 finish ── invalid verdict ─► retry (max 2 retries) ─► finish
-finish before `min_tool_calls` real tool calls ─► tools (told to investigate first) ─► agent
+finish (or no tool call) before `min_tool_calls` real tool calls ─► told to investigate first ─► agent
 With `attack` (technique id -> {name, tactics}), verdicts are checked against ATT&CK; the last attempt
 is repaired (unknown IDs dropped, tactic aligned) instead of failing.
 """
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -46,6 +47,19 @@ def _finish_tool() -> dict:
 
 
 FINISH_TOOL = _finish_tool()
+
+
+def text_finish_args(message) -> dict | None:
+    """Verdict JSON written in the message text instead of a finish tool call (common with small models)."""
+    content = message.content if isinstance(getattr(message, "content", None), str) else ""
+    match = re.search(r"\{.*\}", content, re.S)
+    if not match:
+        return None
+    try:
+        args = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    return args if isinstance(args, dict) and "tactic_id" in args else None
 
 
 def fit_context(messages: list, budget: int = CONTEXT_CHARS) -> list:
@@ -121,7 +135,11 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
         calls = state["messages"][-1].tool_calls if isinstance(state["messages"][-1], AIMessage) else []
         if any(c["name"] == "finish" for c in calls):
             return "tools" if tools_used(state) < min_tool_calls else "finish"
-        return "tools" if calls else "force_finish"
+        if calls:
+            return "tools"
+        if tools_used(state) < min_tool_calls:
+            return "investigate" if state["steps"] < step_cap else "force_finish"
+        return "finish" if text_finish_args(state["messages"][-1]) else "force_finish"
 
     def run_tools(state: TriageState):
         results = []
@@ -141,6 +159,11 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
     def route_tools(state: TriageState) -> str:
         return "force_finish" if state["steps"] >= step_cap else "agent"
 
+    def investigate(state: TriageState):
+        nudge = HumanMessage("Investigate first: call search_events (or another tool) to check the evidence "
+                             "before you call finish.")
+        return {"messages": [nudge], "steps": state["steps"] + 1}  # counted, so the step cap bounds it
+
     def force_finish(state: TriageState, config):
         reason = ("Step limit reached." if state["steps"] >= step_cap
                   else "You did not call a tool.")
@@ -152,9 +175,10 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
         calls = last.tool_calls if isinstance(last, AIMessage) else []
         finish_call = next((c for c in calls if c["name"] == "finish"), None)
         try:
-            if finish_call is None:
+            args = finish_call["args"] if finish_call else text_finish_args(last)
+            if args is None:
                 raise ValueError("no finish tool call")
-            verdict = Verdict.model_validate(finish_call["args"])
+            verdict = Verdict.model_validate(args)
             problem = check_attack(verdict, attack) if attack else None
             if problem and state["finish_attempts"] + 1 >= MAX_FINISH_ATTEMPTS:
                 verdict, problem = repair(verdict, attack), None
@@ -189,10 +213,12 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
     g.add_node("agent", agent)
     g.add_node("tools", run_tools)
     g.add_node("force_finish", force_finish)
+    g.add_node("investigate", investigate)
     g.add_node("finish", finish)
     g.add_node("retry", retry_finish)
     g.add_edge(START, "agent")
-    g.add_conditional_edges("agent", route_agent, ["finish", "tools", "force_finish"])
+    g.add_conditional_edges("agent", route_agent, ["finish", "tools", "force_finish", "investigate"])
+    g.add_edge("investigate", "agent")
     g.add_conditional_edges("tools", route_tools, ["agent", "force_finish"])
     g.add_edge("force_finish", "finish")
     g.add_edge("retry", "finish")

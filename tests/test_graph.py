@@ -155,3 +155,19 @@ def test_system_prompt_has_no_example_attack_ids():
     from triage.agent.graph import PROMPTS
     text = (PROMPTS / "system.md").read_text(encoding="utf-8")
     assert not re.search(r"\bTA\d{4}\b|\bT\d{4}(\.\d{3})?\b", text)
+
+
+def test_verdict_written_as_json_text_is_accepted():
+    """qwen2.5:7b often answers 'Call finish' with the verdict as a ```json block instead of a tool call."""
+    text = AIMessage(content="Here is my verdict:\n```json\n" + json.dumps(VALID) + "\n```")
+    state, _ = _run([_call("search_events", {"filters": {}}), text])
+    assert state["incident"].status != "failed"
+    assert state["verdict"].tactic_id == "TA0005"
+
+
+def test_empty_first_reply_is_told_to_investigate_not_to_finish():
+    """Dev trace: an empty first reply went to force_finish ('Call the finish tool now') with 0 tool calls."""
+    state, model = _run_checked([AIMessage(content=""), _call("search_events", {"filters": {}}, 1),
+                                 _call("finish", VALID, 2)], min_tool_calls=1)
+    assert state["steps"] >= 1 and state["verdict"] is not None
+    assert "investigate" in str(model.calls[1][-1].content).lower()

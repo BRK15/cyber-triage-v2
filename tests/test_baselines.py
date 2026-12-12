@@ -65,3 +65,11 @@ def test_single_prompt_one_call():
     v = baseline_single_prompt(_incident(), EVENTS, [model])
     assert v.techniques[0].technique_id == "T1112"
     assert len(model.calls) == 1
+
+
+def test_single_prompt_gets_same_attack_check_as_agent():
+    """Fairness: baselines get the same ATT&CK retry/repair as the agent."""
+    model = ScriptedChatModel(responses=[_finish(dict(VALID, tactic_id="TA0006")), _finish()])
+    v = baseline_single_prompt(_incident(), EVENTS, [model], attack=META)
+    assert v.tactic_id == "TA0005"
+    assert "TA0005" in str(model.calls[1][-1].content)

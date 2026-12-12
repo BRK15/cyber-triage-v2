@@ -6,6 +6,7 @@ from functools import lru_cache
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
+from triage.agent.attack_check import attack_meta
 from triage.agent.graph import build_graph, initial_state
 from triage.agent.respond import approval_nodes
 from triage.config import get_settings
@@ -37,7 +38,8 @@ def run_config(thread_id: str) -> dict:
 def _graph(tools, memory: IncidentMemory, checkpointer):
     s = get_settings()
     return build_graph(get_chat_models(), tools, checkpointer=checkpointer, step_cap=s.step_cap,
-                       extra_nodes=approval_nodes(memory, s.data_dir / "actions.jsonl"))
+                       extra_nodes=approval_nodes(memory, s.data_dir / "actions.jsonl"),
+                       attack=attack_meta(), min_tool_calls=1)
 
 
 def start_incident(dataset_id: str) -> tuple[Incident, list]:

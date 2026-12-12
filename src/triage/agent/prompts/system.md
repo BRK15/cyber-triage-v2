@@ -10,8 +10,8 @@ How to work:
 - Be efficient: you have a limited number of tool calls.
 
 When confident, call `finish` exactly once with:
-- tactic_id: the single most important ATT&CK tactic (e.g. TA0006)
-- techniques: 1 to 3 ATT&CK technique IDs (e.g. T1003.006), best first, each with a confidence 0-1
+- tactic_id: the ATT&CK tactic (TAxxxx) of your top technique
+- techniques: 1 to 3 ATT&CK technique IDs (Txxxx or Txxxx.yyy), best first, each with a confidence 0-1. Take IDs from `search_playbooks` results; do not guess IDs from memory.
 - severity: critical, high, medium or low
 - summary: 2-4 sentences on what happened
 - evidence: event `ref` values that support the verdict

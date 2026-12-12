@@ -10,12 +10,12 @@ P  baseline_single_prompt   one LLM call over the alerts and a sample of raw eve
 import json
 import re
 from collections import Counter
-from functools import lru_cache
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from pydantic import ValidationError
 
+from triage.agent.attack_check import attack_meta, check_attack, repair
 from triage.agent.graph import CONTEXT_CHARS, FINISH_TOOL, _raw_sample
 from triage.config import get_settings
 from triage.llm import chain
@@ -31,12 +31,6 @@ SYSTEM = (
     "Answer only by calling the finish tool."
 )
 IP_FIELDS = ("SourceIp", "DestinationIp", "IpAddress", "SourceAddress", "DestAddress")
-
-
-@lru_cache
-def attack_meta() -> dict:
-    """technique id -> {name, tactics}; written by scripts/build_index.py from the ATT&CK STIX bundle."""
-    return json.loads((get_settings().data_dir / "attack_techniques.json").read_text(encoding="utf-8"))
 
 
 def _technique(tag: str) -> str | None:
@@ -66,17 +60,24 @@ def baseline_sigma_tags(hidden_tags: list[list[str]], meta: dict | None = None) 
     )
 
 
-def _synthesize(models: list[BaseChatModel], context: str) -> Verdict | None:
-    """One finish-tool call, retried only if the verdict fails validation."""
+def _synthesize(models: list[BaseChatModel], context: str, attack: dict | None = None) -> Verdict | None:
+    """One finish-tool call, retried if the verdict fails validation or (with `attack`) the ATT&CK check;
+    the last attempt is repaired like the agent's, so every system gets the same output contract."""
     llm = chain(models, lambda m: m.bind_tools([FINISH_TOOL]))
     messages = [SystemMessage(SYSTEM), HumanMessage(context)]
-    for _ in range(SYNTH_ATTEMPTS):
+    for attempt in range(SYNTH_ATTEMPTS):
         reply = llm.invoke(messages)
         call = next((c for c in getattr(reply, "tool_calls", None) or [] if c["name"] == "finish"), None)
         try:
             if call is None:
                 raise ValueError("no finish tool call")
-            return Verdict.model_validate(call["args"])
+            verdict = Verdict.model_validate(call["args"])
+            problem = check_attack(verdict, attack) if attack else None
+            if problem and attempt == SYNTH_ATTEMPTS - 1:
+                return repair(verdict, attack)
+            if problem:
+                raise ValueError(problem)
+            return verdict
         except (ValidationError, ValueError) as exc:
             fix = f"Invalid verdict: {exc}. Call finish again with corrected arguments."
             messages += [reply, ToolMessage(fix, tool_call_id=call["id"], name="finish") if call
@@ -115,7 +116,7 @@ def _log_summary(events: list[Event]) -> str:
 
 
 def baseline_fixed_pipeline(incident: Incident, events: list[Event], models: list[BaseChatModel],
-                            intel=None, playbooks=None) -> Verdict | None:
+                            intel=None, playbooks=None, attack: dict | None = None) -> Verdict | None:
     """v1's fixed order: intel on every IP, log summary, playbooks on alert titles, one synthesis."""
     if intel is None or playbooks is None:
         from triage.tools.intel import ThreatIntel
@@ -136,15 +137,15 @@ def baseline_fixed_pipeline(incident: Incident, events: list[Event], models: lis
         "Log summary: " + summary,
         "Relevant ATT&CK / playbook context:\n" + str(playbook_text)[:SECTION_CHARS],
     ])
-    return _synthesize(models, context)
+    return _synthesize(models, context, attack)
 
 
 def baseline_single_prompt(incident: Incident, events: list[Event],
-                           models: list[BaseChatModel]) -> Verdict | None:
+                           models: list[BaseChatModel], attack: dict | None = None) -> Verdict | None:
     """One call over the alerts and a raw-event sample (the sample the agent gets on a detection miss)."""
     context = "\n\n".join([
         f"Incident {incident.id} from recording {incident.dataset_id}, {len(events)} events.",
         _alert_lines(incident),
         "RAW_SAMPLE: " + _raw_sample(events),
     ])
-    return _synthesize(models, context)
+    return _synthesize(models, context, attack)

@@ -115,3 +115,43 @@ def test_prompt_stays_under_context_budget():
     newest = [m for m in last_prompt if isinstance(m, ToolMessage)][-1]
     assert len(newest.content) > 3000  # the newest result is kept whole
     assert len(state["messages"][3].content) > 3000  # stored history is not mutated
+
+
+ATTACK = {"T1112": {"name": "Modify Registry", "tactics": ["TA0005"]},
+          "T1087.001": {"name": "Local Account", "tactics": ["TA0007"]}}
+
+
+def _run_checked(responses, min_tool_calls=0):
+    model = ScriptedChatModel(responses=responses)
+    graph = build_graph([model], [search_events], attack=ATTACK, min_tool_calls=min_tool_calls)
+    return graph.invoke(initial_state(_incident(), EVENTS), {"recursion_limit": 100}), model
+
+
+def test_finish_before_investigating_is_sent_back():
+    state, model = _run_checked([_call("finish", VALID, 0), _call("search_events", {"filters": {}}, 1),
+                                 _call("finish", VALID, 2)], min_tool_calls=1)
+    assert state["verdict"] is not None
+    assert "investigate" in str(model.calls[1][-1].content).lower()
+
+
+def test_tactic_mismatch_rejected_then_corrected():
+    wrong = dict(VALID, tactic_id="TA0006")
+    state, model = _run_checked([_call("finish", wrong, 0), _call("finish", VALID, 1)])
+    assert state["verdict"].tactic_id == "TA0005"
+    assert "TA0005" in str(model.calls[1][-1].content)
+
+
+def test_last_attempt_is_repaired_not_failed():
+    wrong = dict(VALID, tactic_id="TA0006")
+    state, _ = _run_checked([_call("finish", wrong, i) for i in range(3)])
+    assert state["incident"].status != "failed"
+    assert state["verdict"].tactic_id == "TA0005"
+
+
+def test_system_prompt_has_no_example_attack_ids():
+    """Concrete example IDs (e.g. TA0006) anchor small models: qwen2.5:7b copied them on 6/9 dev cases."""
+    import re
+
+    from triage.agent.graph import PROMPTS
+    text = (PROMPTS / "system.md").read_text(encoding="utf-8")
+    assert not re.search(r"\bTA\d{4}\b|\bT\d{4}(\.\d{3})?\b", text)

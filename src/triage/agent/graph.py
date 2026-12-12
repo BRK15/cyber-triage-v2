@@ -5,6 +5,9 @@ agent ──tool calls──► tools ──► agent ... (until `finish` or the
   ├─ finish call ─► finish ─► END
   └─ no tool call ─► force_finish ─► finish
 finish ── invalid verdict ─► retry (max 2 retries) ─► finish
+finish before `min_tool_calls` real tool calls ─► tools (told to investigate first) ─► agent
+With `attack` (technique id -> {name, tactics}), verdicts are checked against ATT&CK; the last attempt
+is repaired (unknown IDs dropped, tactic aligned) instead of failing.
 """
 
 import json
@@ -18,6 +21,7 @@ from langchain_core.utils.function_calling import convert_to_openai_tool
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
+from triage.agent.attack_check import check_attack, repair
 from triage.agent.state import TriageState
 from triage.llm import chain
 from triage.schemas import Event, Incident, Verdict
@@ -102,8 +106,11 @@ def initial_state(incident: Incident, events: list[Event]) -> TriageState:
 
 
 def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer=None,
-                step_cap: int = 12, extra_nodes=None):
+                step_cap: int = 12, extra_nodes=None, attack: dict | None = None, min_tool_calls: int = 0):
     by_name = {t.name: t for t in tools}
+
+    def tools_used(state: TriageState) -> int:
+        return sum(1 for m in state["messages"] if isinstance(m, ToolMessage) and m.name in by_name)
     agent_llm = chain(models, lambda m: m.bind_tools([*tools, FINISH_TOOL]))
     finish_llm = chain(models, lambda m: m.bind_tools([FINISH_TOOL]))
 
@@ -113,7 +120,7 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
     def route_agent(state: TriageState) -> str:
         calls = state["messages"][-1].tool_calls if isinstance(state["messages"][-1], AIMessage) else []
         if any(c["name"] == "finish" for c in calls):
-            return "finish"
+            return "tools" if tools_used(state) < min_tool_calls else "finish"
         return "tools" if calls else "force_finish"
 
     def run_tools(state: TriageState):
@@ -121,7 +128,11 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
         for call in state["messages"][-1].tool_calls:
             tool = by_name.get(call["name"])
             try:
-                out = tool.invoke(call["args"]) if tool else f"Unknown tool {call['name']}"
+                if call["name"] == "finish":
+                    out = ("Too early: investigate first. Check the evidence with search_events (or another "
+                           "tool), then call finish.")
+                else:
+                    out = tool.invoke(call["args"]) if tool else f"Unknown tool {call['name']}"
             except Exception as exc:  # noqa: BLE001 - report tool errors to the agent, don't crash
                 out = f"Tool error: {exc}"
             results.append(ToolMessage(str(out)[:MAX_CHARS], tool_call_id=call["id"], name=call["name"]))
@@ -144,6 +155,13 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
             if finish_call is None:
                 raise ValueError("no finish tool call")
             verdict = Verdict.model_validate(finish_call["args"])
+            problem = check_attack(verdict, attack) if attack else None
+            if problem and state["finish_attempts"] + 1 >= MAX_FINISH_ATTEMPTS:
+                verdict, problem = repair(verdict, attack), None
+                if verdict is None:
+                    raise ValueError("no real ATT&CK technique IDs")
+            if problem:
+                raise ValueError(problem)
         except (ValidationError, ValueError) as exc:
             attempts = state["finish_attempts"] + 1
             replies = [ToolMessage(f"Invalid verdict: {exc}. Call finish again with corrected arguments.",

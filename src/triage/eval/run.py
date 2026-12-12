@@ -51,13 +51,15 @@ def load_case(dataset_id: str) -> Case:
 
 def real_agent(models) -> Agent:
     """System A without the human: the graph ends at the verdict (approval auto-skipped)."""
+    from triage.agent.attack_check import attack_meta
     from triage.agent.graph import build_graph, initial_state
     from triage.config import get_settings
     from triage.llm import tracing_callbacks
     from triage.tools import make_tools
 
     def run(case: Case, memory: IncidentMemory) -> Outcome:
-        graph = build_graph(models, make_tools(case.events, memory), step_cap=get_settings().step_cap)
+        graph = build_graph(models, make_tools(case.events, memory), step_cap=get_settings().step_cap,
+                            attack=attack_meta(), min_tool_calls=1)
         state = graph.invoke(initial_state(case.incident, case.events),
                              {"recursion_limit": 100, "callbacks": tracing_callbacks(),
                               "run_name": "eval-agent"})
@@ -67,6 +69,7 @@ def real_agent(models) -> Agent:
 
 
 def baseline_registry(models) -> dict[str, System]:
+    from triage.agent.attack_check import attack_meta
     from triage.eval.baselines import (
         _ips,
         baseline_fixed_pipeline,
@@ -76,9 +79,12 @@ def baseline_registry(models) -> dict[str, System]:
 
     return {
         "S": lambda c, r: {"verdict": baseline_sigma_tags(c.tags), "tool_calls": 0},
-        "C": lambda c, r: {"verdict": baseline_fixed_pipeline(c.incident, c.events, models),
+        "C": lambda c, r: {"verdict": baseline_fixed_pipeline(c.incident, c.events, models,
+                                                              attack=attack_meta()),
                            "tool_calls": len(_ips(c.events)) + 2},
-        "P": lambda c, r: {"verdict": baseline_single_prompt(c.incident, c.events, models), "tool_calls": 0},
+        "P": lambda c, r: {"verdict": baseline_single_prompt(c.incident, c.events, models,
+                                                             attack=attack_meta()),
+                           "tool_calls": 0},
     }
 
 

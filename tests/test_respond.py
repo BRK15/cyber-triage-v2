@@ -66,3 +66,16 @@ def test_memory_written_after_close(tmp_path):
     graph, memory = _start(tmp_path)
     graph.invoke(Command(resume={"approved": True, "channel": "dashboard"}), CFG)
     assert memory.ids() == ["i1"]
+
+
+def test_stream_reports_steps_and_pauses(tmp_path):
+    from triage.agent.run import stream_until_pause
+
+    script = [_call("search_events", {"filters": {"EventID": "13"}}), _call("finish", VALID, 1)]
+    graph, _ = _graph(tmp_path, script)
+    steps = []
+    incident = stream_until_pause(graph, initial_state(_incident(), EVENTS), CFG, steps.append)
+    assert incident.status == "awaiting_approval"
+    assert [s["tool"] for s in steps] == ["search_events", "finish"]
+    assert steps[0]["args"] == {"filters": {"EventID": "13"}}
+    assert "total" in steps[0]["summary"]

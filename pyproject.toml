@@ -8,6 +8,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "chromadb>=1.5.9",
+    "fastapi>=0.168.0",
     "httpx>=0.29.0",
     "langchain-core>=1.9.4",
     "langchain-google-genai>=4.6.0",
@@ -22,7 +23,9 @@ dependencies = [
     "pysigma-pipeline-windows>=3.0.0",
     "pyyaml>=6.0.4",
     "sigma-cli>=4.1.2",
+    "sse-starlette>=3.7.1",
     "typer>=0.29.3",
+    "uvicorn[standard]>=0.56.0",
 ]
 
 [project.scripts]

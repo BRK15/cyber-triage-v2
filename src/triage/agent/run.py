@@ -62,6 +62,33 @@ def run_triage(dataset_id: str, thread_id: str | None = None, checkpointer=None,
     return state["incident"], state
 
 
+def stream_until_pause(graph, state: dict, cfg: dict, on_step) -> Incident:
+    """Run the graph, reporting each tool call (and its result) through on_step."""
+    pending: dict[str, dict] = {}
+    for update in graph.stream(state, cfg, stream_mode="updates"):
+        for node, delta in update.items():
+            for msg in (delta or {}).get("messages", []) if isinstance(delta, dict) else []:
+                for call in getattr(msg, "tool_calls", None) or []:
+                    pending[call["id"]] = {"tool": call["name"], "args": call["args"], "summary": ""}
+                    if call["name"] == "finish":
+                        on_step(pending.pop(call["id"]) | {"summary": "verdict submitted"})
+                call_id = getattr(msg, "tool_call_id", None)
+                if node == "tools" and call_id in pending:
+                    on_step(pending.pop(call_id) | {"summary": str(msg.content)[:200]})
+    return graph.get_state(cfg).values["incident"]
+
+
+def run_triage_streaming(placeholder: Incident, on_step) -> Incident:
+    """API runner: detect alerts for the placeholder incident, then stream the agent until it pauses."""
+    events = load_events(placeholder.dataset_id)
+    detected, _hidden_tags = incident_from_events(placeholder.dataset_id, events)
+    incident = detected.model_copy(update={"id": placeholder.id})
+    on_step({"tool": "sigma", "args": {}, "summary": f"{len(incident.alerts)} Sigma alert(s)"})
+    memory = get_memory()
+    graph = _graph(make_tools(events, memory), memory, get_checkpointer())
+    return stream_until_pause(graph, initial_state(incident, events), run_config(incident.id), on_step)
+
+
 def resume_triage(thread_id: str, decision: Decision, checkpointer=None,
                   memory: IncidentMemory | None = None) -> Incident:
     """Resume a paused incident with the human decision; tools aren't needed after the verdict."""

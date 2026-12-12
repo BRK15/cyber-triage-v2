@@ -63,6 +63,6 @@ class Incident(BaseModel):
     dataset_id: str
     alerts: list[Alert]
     detection_miss: bool
-    status: Literal["running", "awaiting_approval", "closed", "failed"]
+    status: Literal["running", "awaiting_approval", "closing", "closed", "failed"]
     verdict: Verdict | None = None
     error: str | None = None

@@ -26,3 +26,9 @@ def test_falls_back_on_rate_limit():
 
 def test_no_langfuse_without_keys():
     assert tracing_callbacks(Settings(_env_file=None)) == []
+
+
+def test_ollama_context_window_fits_agent_prompt():
+    """Ollama's default context (2-4K tokens) silently truncates the agent prompt."""
+    models = get_chat_models(Settings(_env_file=None, ollama_model="q"))
+    assert models[0].num_ctx == 8192

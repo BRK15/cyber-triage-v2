@@ -30,7 +30,8 @@ def get_chat_models(settings: Settings | None = None) -> list[BaseChatModel]:
         elif name == "ollama" and s.ollama_model:
             from langchain_ollama import ChatOllama
 
-            models.append(ChatOllama(model=s.ollama_model, base_url=s.ollama_base_url, temperature=0))
+            models.append(ChatOllama(model=s.ollama_model, base_url=s.ollama_base_url,
+                                     num_ctx=s.ollama_num_ctx, temperature=0))
     if not models:
         raise RuntimeError("No LLM provider configured: set GROQ_API_KEY, GEMINI_API_KEY or OLLAMA_MODEL")
     return models

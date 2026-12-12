@@ -1,5 +1,7 @@
 """`triage` command-line interface."""
 
+import json
+
 import typer
 
 from triage.data import mordor
@@ -17,6 +19,19 @@ def datasets_list() -> None:
     typer.echo(f"{len(labels)} recordings ({len(split['dev'])} dev / {len(split['test'])} test)")
     for d in labels[:5]:
         typer.echo(f"  {d.dataset_id}  {','.join(d.techniques):<12} {d.title}")
+
+
+@app.command("run")
+def run(dataset_id: str) -> None:
+    """Triage one recording with the live agent and print the verdict."""
+    from triage.agent.run import run_triage
+
+    incident, state = run_triage(dataset_id)
+    for m in state["messages"]:
+        for call in getattr(m, "tool_calls", []) or []:
+            typer.echo(f"  -> {call['name']}({json.dumps(call['args'])[:120]})")
+    typer.echo(f"status: {incident.status}  steps: {state['steps']}")
+    typer.echo(incident.verdict.model_dump_json(indent=2) if incident.verdict else f"error: {incident.error}")
 
 
 @datasets_app.command("fetch")

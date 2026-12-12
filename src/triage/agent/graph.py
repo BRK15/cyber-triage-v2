@@ -1,0 +1,164 @@
+"""Single-agent triage graph (mode A).
+
+agent ──tool calls──► tools ──► agent ... (until `finish` or the step cap)
+  │                     └─ step cap reached ─► force_finish
+  ├─ finish call ─► finish ─► END
+  └─ no tool call ─► force_finish ─► finish
+finish ── invalid verdict ─► retry (max 2 retries) ─► finish
+"""
+
+import json
+from collections import Counter
+from pathlib import Path
+
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.tools import BaseTool
+from langchain_core.utils.function_calling import convert_to_openai_tool
+from langgraph.graph import END, START, StateGraph
+from pydantic import ValidationError
+
+from triage.agent.state import TriageState
+from triage.llm import chain
+from triage.schemas import Event, Incident, Verdict
+from triage.tools.events import MAX_CHARS, _slim
+
+PROMPTS = Path(__file__).parent / "prompts"
+MAX_FINISH_ATTEMPTS = 3
+RAW_SAMPLE_ROWS = 40
+INTERESTING_IDS = {1, 3, 7, 8, 10, 11, 12, 13, 17, 22, 4104, 4624, 4625, 4648, 4662, 4672, 4688,
+                   4697, 4698, 4720, 4732, 5140, 5145, 7045}
+
+
+def _finish_tool() -> dict:
+    spec = convert_to_openai_tool(Verdict)
+    spec["function"]["name"] = "finish"
+    spec["function"]["description"] = "Submit the final triage verdict. Call exactly once."
+    return spec
+
+
+FINISH_TOOL = _finish_tool()
+
+
+def _raw_sample(events: list[Event]) -> str:
+    picked = [e for e in events if e.get("EventID") in INTERESTING_IDS] or events
+    step = max(1, len(picked) // RAW_SAMPLE_ROWS)
+    rows = [_slim(e) for e in picked[::step][:RAW_SAMPLE_ROWS]]
+    sample = {
+        "event_id_counts": dict(Counter(e.get("EventID") for e in events).most_common(15)),
+        "top_images": dict(Counter(str(e["Image"]) for e in events if e.get("Image")).most_common(10)),
+        "rows": rows,
+    }
+    out = json.dumps(sample)
+    while len(out) > MAX_CHARS * 2 and sample["rows"]:
+        sample["rows"].pop()
+        out = json.dumps(sample)
+    return out
+
+
+def initial_state(incident: Incident, events: list[Event]) -> TriageState:
+    hosts = sorted({e.get("Computer", "") for e in events if e.get("Computer")})
+    lines = [f"Incident {incident.id} from recording {incident.dataset_id}.",
+             f"{len(events)} events from hosts: {', '.join(hosts[:10])}."]
+    if incident.alerts:
+        lines.append(f"Sigma raised {len(incident.alerts)} alert(s):")
+        for a in incident.alerts:
+            lines.append(f"- [{a.level}] {a.title} on {a.host} ({len(a.event_refs)} events, "
+                         f"e.g. refs {', '.join(a.event_refs[:3])})")
+    else:
+        lines.append("No Sigma alerts fired for this recording. Triage from the raw events.")
+        lines.append("RAW_SAMPLE: " + _raw_sample(events))
+    return {
+        "incident": incident,
+        "messages": [SystemMessage((PROMPTS / "system.md").read_text(encoding="utf-8")),
+                     HumanMessage("\n".join(lines))],
+        "steps": 0,
+        "verdict": None,
+        "finish_attempts": 0,
+        "decision": None,
+    }
+
+
+def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer=None,
+                step_cap: int = 12, extra_nodes=None):
+    by_name = {t.name: t for t in tools}
+    agent_llm = chain(models, lambda m: m.bind_tools([*tools, FINISH_TOOL]))
+    finish_llm = chain(models, lambda m: m.bind_tools([FINISH_TOOL]))
+
+    def agent(state: TriageState, config):
+        return {"messages": [agent_llm.invoke(state["messages"], config)]}
+
+    def route_agent(state: TriageState) -> str:
+        calls = state["messages"][-1].tool_calls if isinstance(state["messages"][-1], AIMessage) else []
+        if any(c["name"] == "finish" for c in calls):
+            return "finish"
+        return "tools" if calls else "force_finish"
+
+    def run_tools(state: TriageState):
+        results = []
+        for call in state["messages"][-1].tool_calls:
+            tool = by_name.get(call["name"])
+            try:
+                out = tool.invoke(call["args"]) if tool else f"Unknown tool {call['name']}"
+            except Exception as exc:  # noqa: BLE001 - report tool errors to the agent, don't crash
+                out = f"Tool error: {exc}"
+            results.append(ToolMessage(str(out)[:MAX_CHARS], tool_call_id=call["id"], name=call["name"]))
+        return {"messages": results, "steps": state["steps"] + len(results)}
+
+    def route_tools(state: TriageState) -> str:
+        return "force_finish" if state["steps"] >= step_cap else "agent"
+
+    def force_finish(state: TriageState, config):
+        reason = ("Step limit reached." if state["steps"] >= step_cap
+                  else "You did not call a tool.")
+        nudge = HumanMessage(f"{reason} Call the finish tool now with your best verdict.")
+        return {"messages": [nudge, finish_llm.invoke([*state["messages"], nudge], config)]}
+
+    def finish(state: TriageState):
+        last = state["messages"][-1]
+        calls = last.tool_calls if isinstance(last, AIMessage) else []
+        finish_call = next((c for c in calls if c["name"] == "finish"), None)
+        try:
+            if finish_call is None:
+                raise ValueError("no finish tool call")
+            verdict = Verdict.model_validate(finish_call["args"])
+        except (ValidationError, ValueError) as exc:
+            attempts = state["finish_attempts"] + 1
+            replies = [ToolMessage(f"Invalid verdict: {exc}. Call finish again with corrected arguments.",
+                                   tool_call_id=c["id"], name=c["name"]) for c in calls]
+            if attempts >= MAX_FINISH_ATTEMPTS:
+                failed = state["incident"].model_copy(update={
+                    "status": "failed", "error": f"Invalid verdict after {attempts} attempts: {exc}"})
+                return {"incident": failed, "finish_attempts": attempts, "messages": replies}
+            return {"finish_attempts": attempts,
+                    "messages": replies or [HumanMessage(f"Invalid verdict: {exc}. Call finish.")]}
+        acks = [ToolMessage("Verdict recorded." if c is finish_call else "Skipped: finish was called.",
+                            tool_call_id=c["id"], name=c["name"]) for c in calls]
+        incident = state["incident"].model_copy(update={"verdict": verdict})
+        return {"verdict": verdict, "incident": incident, "messages": acks}
+
+    def retry_finish(state: TriageState, config):
+        return {"messages": [finish_llm.invoke(state["messages"], config)]}
+
+    def route_finish(state: TriageState) -> str:
+        if state["verdict"] is not None:
+            return "done"
+        return END if state["incident"].status == "failed" else "retry"
+
+    g = StateGraph(TriageState)
+    g.add_node("agent", agent)
+    g.add_node("tools", run_tools)
+    g.add_node("force_finish", force_finish)
+    g.add_node("finish", finish)
+    g.add_node("retry", retry_finish)
+    g.add_edge(START, "agent")
+    g.add_conditional_edges("agent", route_agent, ["finish", "tools", "force_finish"])
+    g.add_conditional_edges("tools", route_tools, ["agent", "force_finish"])
+    g.add_edge("force_finish", "finish")
+    g.add_edge("retry", "finish")
+    if extra_nodes:  # Task 7 plugs approve/execute in after a valid verdict
+        first = extra_nodes(g)
+        g.add_conditional_edges("finish", route_finish, {"done": first, "retry": "retry", END: END})
+    else:
+        g.add_conditional_edges("finish", route_finish, {"done": END, "retry": "retry", END: END})
+    return g.compile(checkpointer=checkpointer)

@@ -5,6 +5,7 @@ Mordor is lab data, so most lookups return nothing interesting; private IPs are 
 
 import ipaddress
 import json
+import re
 import sqlite3
 import time
 from collections.abc import Callable
@@ -15,6 +16,21 @@ import httpx
 from triage.config import Settings
 
 Kind = Literal["ip", "hash", "domain"]
+
+_HASH = re.compile(r"[A-Fa-f0-9]{32}|[A-Fa-f0-9]{40}|[A-Fa-f0-9]{64}")
+_DOMAIN = re.compile(r"(?=.{1,253}$)([A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}")
+_INTERNAL_TLDS = (".local", ".lan", ".internal", ".corp", ".home", ".localdomain")
+
+
+def _valid(indicator: str, kind: Kind) -> bool:
+    """The indicator comes from the LLM (steerable by log text), so it must match its kind exactly."""
+    if kind == "ip":
+        try:
+            ipaddress.ip_address(indicator)
+        except ValueError:
+            return False
+        return True
+    return bool((_HASH if kind == "hash" else _DOMAIN).fullmatch(indicator))
 
 
 class ThreatIntel:
@@ -30,7 +46,10 @@ class ThreatIntel:
 
     def lookup(self, indicator: str, kind: Kind) -> dict:
         indicator = indicator.strip()
-        if kind == "ip" and _is_internal(indicator):
+        if not _valid(indicator, kind):
+            return {"status": "invalid", "indicator": indicator[:100], "reason": f"not a valid {kind}"}
+        if (kind == "ip" and _is_internal(indicator)) or (
+                kind == "domain" and indicator.lower().endswith(_INTERNAL_TLDS)):
             return {"status": "internal", "indicator": indicator}
         key = f"{kind}:{indicator.lower()}"
         row = self.db.execute("SELECT value FROM intel WHERE key = ?", (key,)).fetchone()

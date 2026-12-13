@@ -131,3 +131,27 @@ def test_make_tools_names_and_event_binding(tmp_path, tiny_index):
     assert out["total"] == 2
     intel_out = json.loads(by_name["threat_intel"].invoke({"indicator": "10.1.1.1", "kind": "ip"}))
     assert intel_out["status"] == "internal"
+
+
+def test_intel_rejects_malformed_indicators_without_calling_apis(tmp_path):
+    # The indicator is chosen by the LLM (steerable by log text): it must never shape the request path.
+    def handler(request):
+        raise AssertionError(f"API must not be called: {request.url}")
+
+    intel = _intel(tmp_path, handler, abuseipdb_api_key="k", virustotal_api_key="k")
+    assert intel.lookup("../../users/me", "domain")["status"] == "invalid"
+    assert intel.lookup("not-a-hash", "hash")["status"] == "invalid"
+    assert intel.lookup("HR001\\admin", "ip")["status"] == "invalid"
+    assert intel.lookup("dc01.shire.local", "domain")["status"] == "internal"
+
+
+def test_intel_valid_domain_still_looked_up(tmp_path):
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.path)
+        return httpx.Response(404)
+
+    intel = _intel(tmp_path, handler, virustotal_api_key="k")
+    assert intel.lookup("evil.example.com", "domain")["status"] == "ok"
+    assert seen == ["/api/v3/domains/evil.example.com"]

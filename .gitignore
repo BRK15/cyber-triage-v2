@@ -8,3 +8,8 @@ __pycache__/
 .ruff_cache/
 web/node_modules/
 web/dist/
+
+# Agent workspace and scratch eval runs (error strings can hold provider org ids)
+.superpowers/
+eval/results/*
+!eval/results/test-local/

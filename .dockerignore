@@ -9,3 +9,7 @@
 .ruff_cache/
 web/node_modules/
 web/dist/
+
+# Only the published eval run goes into images
+eval/results/*
+!eval/results/test-local/

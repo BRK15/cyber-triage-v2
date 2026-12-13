@@ -111,3 +111,41 @@ def test_dev_split_has_no_self_leak_and_no_warmup(tmp_path):
              empty_memory=IncidentMemory(tmp_path / "empty", embedding_function=KeywordEmbedding()),
              out_root=tmp_path, run_id="r3", chart=False)
     assert seen == [("dev1", [])]  # one agent call, empty memory
+
+
+def test_eval_memory_is_per_run_not_the_dashboard_memory(tmp_path, monkeypatch):
+    import pytest
+
+    import triage.agent.run as agent_run
+    import triage.eval.run as eval_run
+
+    monkeypatch.setattr(agent_run, "get_memory", lambda: pytest.fail("eval used dashboard memory"))
+    paths = []
+
+    def per_run_memory(path, embedding_function=None):
+        paths.append(path)
+        return IncidentMemory(path, embedding_function=KeywordEmbedding())
+
+    monkeypatch.setattr(eval_run, "IncidentMemory", per_run_memory)
+    run_eval("test", ["A"], labels=LABELS, split_ids=SPLIT, load_case=_load,
+             agent=lambda c, m: {"verdict": _verdict(), "tool_calls": 1},
+             empty_memory=IncidentMemory(tmp_path / "empty", embedding_function=KeywordEmbedding()),
+             out_root=tmp_path, run_id="r9", chart=False)
+    assert tmp_path / "r9" / "memory" in paths
+
+
+def test_resume_retries_crashes_but_not_wrong_answers(tmp_path):
+    calls = []
+
+    def flaky(case, repeat):
+        calls.append(case.dataset_id)
+        if case.dataset_id == "test1":
+            raise RuntimeError("429 rate limit")
+        return {"verdict": None, "tool_calls": 3, "error": "Invalid verdict after 3 attempts"}
+
+    kw = dict(labels=LABELS, split_ids=SPLIT, load_case=_load, registry={"F": flaky}, out_root=tmp_path,
+              run_id="r10", chart=False)
+    run_eval("test", ["F"], **kw)
+    calls.clear()
+    run_eval("test", ["F"], **kw)
+    assert calls == ["test1"]  # the crash is retried; the model's own failure is a final answer

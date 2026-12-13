@@ -154,9 +154,10 @@ def run_eval(split: str, systems: list[str], repeats: int = 1, subset: int | Non
     if {"A", "A_nomem"} & set(systems):
         agent = agent or real_agent(get_models())
         if memory is None or empty_memory is None:
-            from triage.agent.run import get_memory
             from triage.config import get_settings
-            memory = memory or get_memory()
+            # Per-run memory: never the dashboard's data/memory (an eval would wipe it, and dashboard
+            # decisions on test recordings would leak into a resumed run).
+            memory = memory or IncidentMemory(out / "memory")
             empty_memory = empty_memory or IncidentMemory(get_settings().data_dir / "memory_empty")
         empty_memory.clear()
         if split != "test":
@@ -167,8 +168,9 @@ def run_eval(split: str, systems: list[str], repeats: int = 1, subset: int | Non
         registry.setdefault("A", lambda c, r: agent(c, memory))
         registry.setdefault("A_nomem", lambda c, r: agent(c, empty_memory))
 
-    done = {(r["system"], r["dataset_id"], r["repeat"]) for r in _read(results)
-            if not r.get("error") or r.get("skipped")}
+    # Only crashes (rate limits, network) are retried on resume. A model's own failure (no valid verdict)
+    # is a final answer for every system, so no system gets extra attempts.
+    done = {(r["system"], r["dataset_id"], r["repeat"]) for r in _read(results) if not r.get("transient")}
     model_name = model
     for rep in range(repeats):
         for dataset_id in ids:
@@ -189,13 +191,14 @@ def run_eval(split: str, systems: list[str], repeats: int = 1, subset: int | Non
                         outcome = registry[s](case, rep)
                     except Exception as exc:  # noqa: BLE001 - recorded as a failed row, retried on resume
                         error = f"{type(exc).__name__}: {exc}"[:300]
-                        outcome = {"verdict": None, "tool_calls": 0, "error": error}
+                        outcome = {"verdict": None, "tool_calls": 0, "error": error, "transient": True}
                 verdict: Verdict | None = outcome.get("verdict")
                 tokens_in, tokens_out = _tokens(cb.usage_metadata)
                 row = {"system": s, "dataset_id": dataset_id, "repeat": rep, "model": model_name,
                        "latency_s": round(time.perf_counter() - start, 2),
                        "tool_calls": outcome.get("tool_calls", 0),
                        "tokens_in": tokens_in, "tokens_out": tokens_out, "error": outcome.get("error"),
+                       **({"transient": True} if outcome.get("transient") else {}),
                        "verdict": verdict.model_dump() if verdict else None,
                        **score(verdict, by_id[dataset_id])}
                 _append(results, row)

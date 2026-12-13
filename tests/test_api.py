@@ -32,8 +32,8 @@ class FakeResumer:
 
 @pytest.fixture
 def make_client(tmp_path):
-    def _make(runner=None, notifier=None, eval_dir=None, demo=None, create_limit_s=None):
-        resumer = FakeResumer()
+    def _make(runner=None, notifier=None, eval_dir=None, demo=None, create_limit_s=None, resumer=None):
+        resumer = resumer or FakeResumer()
         app = create_app(
             store=IncidentStore(tmp_path / "incidents.sqlite"),
             runner=runner or FakeRunner(),
@@ -93,7 +93,20 @@ def test_failed_triage_not_500(make_client):
     body = client.get(f"/incidents/{iid}")
     assert body.status_code == 200
     assert body.json()["status"] == "failed"
-    assert "exploded" in body.json()["error"]
+    # Raw provider errors can carry org ids or URLs: clients get the error type only.
+    assert "exploded" not in body.json()["error"]
+    assert "RuntimeError" in body.json()["error"]
+
+
+def test_failed_resume_hides_provider_detail(make_client):
+    def boom(incident_id, decision):
+        raise RuntimeError("429 in organization org_secret123")
+
+    client, _ = make_client(resumer=boom)
+    iid = client.post("/incidents", json={"dataset_id": "D1"}).json()["id"]
+    body = client.post(f"/incidents/{iid}/decision", json={"approved": True, "channel": "dashboard"}).json()
+    assert body["status"] == "failed"
+    assert "org_secret123" not in body["error"]
 
 
 def test_notify_called_on_awaiting(make_client):

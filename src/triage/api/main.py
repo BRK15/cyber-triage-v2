@@ -59,12 +59,16 @@ def create_app(store: IncidentStore, runner: Runner, resumer: Resumer,
         preload(store, item)
     last_create: dict[str, float] = {}
 
+    def public_error(exc: Exception) -> str:
+        # Provider errors can carry org ids, URLs or paths: clients get the type, the log keeps the detail.
+        return f"{type(exc).__name__} (details in the server log)"
+
     def triage_in_background(incident: Incident) -> None:
         try:
             result = runner(incident, lambda step: store.add_step(incident.id, step))
         except Exception as exc:  # noqa: BLE001 - any agent failure becomes a failed incident, not a 500
             log.exception("triage failed for %s", incident.id)
-            result = incident.model_copy(update={"status": "failed", "error": str(exc)[:500]})
+            result = incident.model_copy(update={"status": "failed", "error": public_error(exc)})
         store.save(result)
         if result.status == "awaiting_approval":
             try:
@@ -129,7 +133,7 @@ def create_app(store: IncidentStore, runner: Runner, resumer: Resumer,
             status = resumer(incident_id, decision)
         except Exception as exc:  # noqa: BLE001
             log.exception("resume failed for %s", incident_id)
-            status, error = "failed", str(exc)[:500]
+            status, error = "failed", public_error(exc)
         else:
             error = None
         incident = store.get_incident(incident_id).model_copy(update={"status": status, "error": error})

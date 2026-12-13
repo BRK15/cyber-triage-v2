@@ -51,19 +51,23 @@ def _record_demo(dataset_id: str) -> None:
     """Run the agent exactly as the API does and save incident + steps to demo/{dataset_id}.json.
     Saved as closed: the demo shows finished investigations; live runs show the approval step."""
     from pathlib import Path
+    from uuid import uuid4
 
     from triage.agent.run import run_triage_streaming
     from triage.schemas import Incident
 
     steps: list[dict] = []
-    placeholder = Incident(id=f"demo-{dataset_id.lower()}", dataset_id=dataset_id, alerts=[],
+    demo_id = f"demo-{dataset_id.lower()}"
+    # Fresh thread per recording: a fixed id would continue the previous recording's checkpointed chat.
+    placeholder = Incident(id=f"{demo_id}-{uuid4().hex[:8]}", dataset_id=dataset_id, alerts=[],
                            detection_miss=False, status="running")
     incident = run_triage_streaming(placeholder, steps.append)
     if incident.verdict is None:
         raise typer.Exit(f"no verdict for {dataset_id}: {incident.error}")
     out = Path("demo") / f"{dataset_id}.json"
     out.parent.mkdir(exist_ok=True)
-    record = {"incident": incident.model_copy(update={"status": "closed"}).model_dump(), "steps": steps}
+    saved = incident.model_copy(update={"id": demo_id, "status": "closed"})
+    record = {"incident": saved.model_dump(), "steps": steps}
     out.write_text(json.dumps(record, indent=1), encoding="utf-8")
     typer.echo(f"saved {out}: {len(steps)} steps, {incident.verdict.tactic_id}")
 

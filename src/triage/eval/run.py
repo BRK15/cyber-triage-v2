@@ -248,7 +248,8 @@ def summary_markdown(summary: dict, split: str, model: str, run_id: str) -> str:
         cells = [f"{st[c] * 100:.1f}%" if c in pct else str(st.get(c, "")) for c in cols]
         lines.append(f"| {s} ({NAMES.get(s, s)}) | " + " | ".join(cells) + " |")
     lines += ["", "Lenient technique match accepts a parent for a sub-technique and vice versa, "
-              "never a sibling (T1003 matches T1003.001). S reads the Sigma rules' ATT&CK tags; no other system sees them."]
+              "never a sibling (T1003 matches T1003.001). "
+              "S reads the Sigma rules' ATT&CK tags; no other system sees them."]
     return "\n".join(lines) + "\n"
 
 

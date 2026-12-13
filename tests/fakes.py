@@ -34,12 +34,20 @@ class ToolCheckingChatModel(ScriptedChatModel):
     """Like Groq: rejects (HTTP 400 tool_use_failed) a reply that calls a tool absent from the bound tools."""
 
     allowed: list[str] | None = None
+    tool_choice: str | None = None
+    choices: list[str | None] = []  # tool_choice of every call, in order (shared across bound copies)
 
-    def bind_tools(self, tools, **kwargs):
+    def model_post_init(self, __context: Any) -> None:
+        super().model_post_init(__context)
+        self.choices = []
+
+    def bind_tools(self, tools, tool_choice=None, **kwargs):
         names = [t["function"]["name"] if isinstance(t, dict) else t.name for t in tools]
-        return self.model_copy(update={"allowed": names})  # shallow copy: shares responses and calls
+        # shallow copy: shares responses, calls and choices
+        return self.model_copy(update={"allowed": names, "tool_choice": tool_choice})
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
+        self.choices.append(self.tool_choice)
         result = super()._generate(messages, stop, run_manager, **kwargs)
         for call in result.generations[0].message.tool_calls:
             if self.allowed is not None and call["name"] not in self.allowed:

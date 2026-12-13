@@ -198,3 +198,17 @@ def test_garbled_tool_name_is_retried_not_fatal():
     state = graph.invoke(initial_state(_incident(), EVENTS), {"recursion_limit": 100})
     assert state["verdict"] is not None
     assert state["incident"].status != "failed"
+
+
+def test_verdict_step_forces_the_finish_tool():
+    # With every tool bound at the verdict step, the model kept investigating instead of finishing;
+    # the verdict step must force `finish` (tool_choice) while the agent step stays free.
+    from fakes import ToolCheckingChatModel
+
+    responses = [_call("search_events", {"filters": {}}, i) for i in range(12)] + [_call("finish", VALID, 99)]
+    model = ToolCheckingChatModel(responses=responses)
+    graph = build_graph([model], [search_events], step_cap=12)
+    state = graph.invoke(initial_state(_incident(), EVENTS), {"recursion_limit": 100})
+    assert state["verdict"] is not None
+    assert model.choices[0] is None
+    assert model.choices[-1] == "finish"

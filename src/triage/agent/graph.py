@@ -127,8 +127,9 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
         return sum(1 for m in state["messages"] if isinstance(m, ToolMessage) and m.name in by_name)
     agent_llm = chain(models, lambda m: m.bind_tools([*tools, FINISH_TOOL]))
     # Same tool list as the agent: Groq rejects (400 tool_use_failed) any call to a tool not in the request,
-    # and after a long investigation the model still reaches for one. `finish` sends stray calls back.
-    finish_llm = chain(models, lambda m: m.bind_tools([*tools, FINISH_TOOL]))
+    # and after a long investigation the model still reaches for one. tool_choice forces `finish`
+    # (providers that ignore it, like Ollama, get stray calls sent back by the `finish` node).
+    finish_llm = chain(models, lambda m: m.bind_tools([*tools, FINISH_TOOL], tool_choice="finish"))
 
     def ask(llm, messages, config) -> AIMessage:
         try:

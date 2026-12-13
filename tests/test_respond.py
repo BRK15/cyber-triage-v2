@@ -79,3 +79,10 @@ def test_stream_reports_steps_and_pauses(tmp_path):
     assert [s["tool"] for s in steps] == ["search_events", "finish"]
     assert steps[0]["args"] == {"filters": {"EventID": "13"}}
     assert "total" in steps[0]["summary"]
+
+
+def test_rejected_verdict_is_not_remembered(tmp_path):
+    # A rejected verdict may be wrong, or steered by injected log text: it must not guide future triage.
+    graph, memory = _start(tmp_path)
+    graph.invoke(Command(resume={"approved": False, "reason": "false positive", "channel": "dashboard"}), CFG)
+    assert memory.ids() == []

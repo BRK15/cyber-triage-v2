@@ -43,7 +43,8 @@ def approval_nodes(memory: IncidentMemory, actions_log: Path):
         incident = state["incident"]
         execute_actions(incident, state["decision"], actions_log)
         closed = incident.model_copy(update={"status": "closed"})
-        memory.add(incident.id, incident.verdict.summary, incident.verdict)
+        if state["decision"].approved:  # rejected verdicts (wrong or injected) never guide future triage
+            memory.add(incident.id, incident.verdict.summary, incident.verdict)
         return {"incident": closed}
 
     def add(g) -> str:

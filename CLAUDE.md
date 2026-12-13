@@ -46,7 +46,7 @@ Portfolio flagship for B Revanth Kumar (GitHub BRK15). LangGraph agent that tria
 - Plan execution: `superpowers:executing-plans`; ledger line for every ruling and fix.
 - User wants **plain, simple explanations** (beginner level, analogies, short). Give honest progress numbers. When asked "how long till X finishes": measure, don't guess.
 - Build continuously; stop only for user-provided inputs (keys, accounts) or irreversible/outward actions (push, publish).
-- Commits on branch `build/mode-a`, author B Revanth Kumar, message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. **Never push without asking.**
+- Commits authored by B Revanth Kumar only: **no `Co-Authored-By: Claude` line, no Claude attribution** (user rule, 2026-12-13). **Never push without asking.**
 
 ## Commands
 - `uv` is not on PATH in tool shells: use `$LOCALAPPDATA/Microsoft/WinGet/Packages/astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe/uv.exe`.

@@ -171,3 +171,30 @@ def test_empty_first_reply_is_told_to_investigate_not_to_finish():
                                  _call("finish", VALID, 2)], min_tool_calls=1)
     assert state["steps"] >= 1 and state["verdict"] is not None
     assert "investigate" in str(model.calls[1][-1].content).lower()
+
+
+def test_forced_finish_survives_a_stray_tool_call():
+    # Groq rejects calls to tools missing from request.tools; after the step cap the model still
+    # reaches for an investigation tool it used before. That must not crash the run.
+    from fakes import ToolCheckingChatModel
+
+    responses = ([_call("search_events", {"filters": {}}, i) for i in range(12)]
+                 + [_call("search_events", {"filters": {}}, 98), _call("finish", VALID, 99)])
+    model = ToolCheckingChatModel(responses=responses)
+    graph = build_graph([model], [search_events], step_cap=12)
+    state = graph.invoke(initial_state(_incident(), EVENTS), {"recursion_limit": 100})
+    assert state["verdict"] is not None
+    assert state["verdict"].tactic_id == "TA0005"
+
+
+def test_garbled_tool_name_is_retried_not_fatal():
+    # gpt-oss sometimes emits a garbled name ("name=finish"); Groq answers 400 tool_use_failed.
+    from fakes import ToolCheckingChatModel
+
+    responses = [_call("search_events", {"filters": {}}, 0), _call("name=finish", VALID, 1),
+                 _call("finish", VALID, 2)]
+    model = ToolCheckingChatModel(responses=responses)
+    graph = build_graph([model], [search_events], step_cap=12)
+    state = graph.invoke(initial_state(_incident(), EVENTS), {"recursion_limit": 100})
+    assert state["verdict"] is not None
+    assert state["incident"].status != "failed"

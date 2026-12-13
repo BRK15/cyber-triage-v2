@@ -30,6 +30,24 @@ class ScriptedChatModel(BaseChatModel):
         return self
 
 
+class ToolCheckingChatModel(ScriptedChatModel):
+    """Like Groq: rejects (HTTP 400 tool_use_failed) a reply that calls a tool absent from the bound tools."""
+
+    allowed: list[str] | None = None
+
+    def bind_tools(self, tools, **kwargs):
+        names = [t["function"]["name"] if isinstance(t, dict) else t.name for t in tools]
+        return self.model_copy(update={"allowed": names})  # shallow copy: shares responses and calls
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
+        result = super()._generate(messages, stop, run_manager, **kwargs)
+        for call in result.generations[0].message.tool_calls:
+            if self.allowed is not None and call["name"] not in self.allowed:
+                raise RuntimeError(f"Error code: 400 - tool_use_failed: attempted to call tool "
+                                   f"'{call['name']}' which was not in request.tools")
+        return result
+
+
 class FailingChatModel(BaseChatModel):
     """Always raises, like a provider returning HTTP 429."""
 

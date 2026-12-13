@@ -126,10 +126,22 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
     def tools_used(state: TriageState) -> int:
         return sum(1 for m in state["messages"] if isinstance(m, ToolMessage) and m.name in by_name)
     agent_llm = chain(models, lambda m: m.bind_tools([*tools, FINISH_TOOL]))
-    finish_llm = chain(models, lambda m: m.bind_tools([FINISH_TOOL]))
+    # Same tool list as the agent: Groq rejects (400 tool_use_failed) any call to a tool not in the request,
+    # and after a long investigation the model still reaches for one. `finish` sends stray calls back.
+    finish_llm = chain(models, lambda m: m.bind_tools([*tools, FINISH_TOOL]))
+
+    def ask(llm, messages, config) -> AIMessage:
+        try:
+            return llm.invoke(fit_context(messages), config)
+        except Exception as exc:
+            if "tool_use_failed" not in str(exc):
+                raise
+            # Provider rejected a garbled tool call (e.g. "name=finish"): treat it as an empty reply,
+            # so the graph nudges and retries (bounded by step cap / finish attempts) instead of crashing.
+            return AIMessage(content="")
 
     def agent(state: TriageState, config):
-        return {"messages": [agent_llm.invoke(fit_context(state["messages"]), config)]}
+        return {"messages": [ask(agent_llm, state["messages"], config)]}
 
     def route_agent(state: TriageState) -> str:
         calls = state["messages"][-1].tool_calls if isinstance(state["messages"][-1], AIMessage) else []
@@ -168,7 +180,7 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
         reason = ("Step limit reached." if state["steps"] >= step_cap
                   else "You did not call a tool.")
         nudge = HumanMessage(f"{reason} Call the finish tool now with your best verdict.")
-        return {"messages": [nudge, finish_llm.invoke(fit_context([*state["messages"], nudge]), config)]}
+        return {"messages": [nudge, ask(finish_llm, [*state["messages"], nudge], config)]}
 
     def finish(state: TriageState):
         last = state["messages"][-1]
@@ -202,7 +214,7 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
         return {"verdict": verdict, "incident": incident, "messages": acks}
 
     def retry_finish(state: TriageState, config):
-        return {"messages": [finish_llm.invoke(fit_context(state["messages"]), config)]}
+        return {"messages": [ask(finish_llm, state["messages"], config)]}
 
     def route_finish(state: TriageState) -> str:
         if state["verdict"] is not None:

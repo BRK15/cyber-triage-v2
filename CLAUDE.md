@@ -25,7 +25,13 @@ Portfolio flagship for B Revanth Kumar (GitHub BRK15). LangGraph agent that tria
 | final | Reviews: `ecc:python-review`, `ecc:fastapi-review`, `ecc:react-review`, `ecc:security-review`, fresh whole-branch reviewer (review-package), then `superpowers:verification-before-completion`, `superpowers:finishing-a-development-branch` | ⬜ |
 | user | README "Design decisions" (Revanth writes), license choice, demo GIF, open the dashboard once in a real browser | ⬜ |
 
-## Resume tomorrow (in order)
+## Update 2026-12-13
+- Fixed 3 agent bugs (commits 9f85112, 9d16315): Groq 400 tool_use_failed at the verdict step, garbled tool names, verdict step now forces `finish` (tool_choice). 86 tests pass.
+- Final eval `test-local` committed: S,C,P,A on test --subset 20, qwen2.5:7b via Ollama (API quotas too small: ~26K tokens/agent run, ~200K/day per Groq model). A=25% tactic vs C/P 45%, S 50%. README filled, honest finding.
+- A_nomem dropped for now. Pushed to GitHub `BRK15/cyber-triage-v2` (main).
+- Next (optional): re-run on Groq `qwen/qwen3.8-27b` over ~3 days: `GROQ_MODEL=qwen/qwen3.8-27b uv run triage eval --split test --systems C,P,A --subset 20 --model groq --run-id test-groq27b` (resumable), then add a row block to README.
+
+## Resume (older, 2026-12-12)
 1. `uv run triage eval --split dev --systems A --subset 10 --run-id dev-groq-v1` → expect A clearly better than qwen's 10-40%. If not: `superpowers:systematic-debugging` first, never guess.
 2. `uv run triage eval --split test --systems S,C,P,A,A_nomem --subset 30 --run-id test-api`. Re-run the same command each day until done: it resumes; error rows (rate limits) are retried. Memory warm-up runs on dev first (resumable via `memory_warm.json`).
 3. Commit results, fill README table (S full-70 number + subset-30 numbers, state n=30 caveat), record demos, then ask about pushing.

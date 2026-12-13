@@ -32,23 +32,27 @@ flowchart LR
 
 ## Results
 
-<!-- Filled from eval/results/<run_id>/summary.md once the test-split run finishes. -->
-Evaluated on a **held-out test split of 70 Mordor recordings** (30 more are the dev split used for prompt tuning). Every system sees the same recordings.
+100 Mordor recordings are split once, with a fixed seed, into **dev (30)**, used only for debugging and prompt work, and **test (70)**, held out for scoring. One dev recording is unavailable upstream. Every system sees the same recordings.
 
-| System | What it is | Tactic acc. | Technique top-1 (lenient) | Technique top-3 (lenient) |
-|---|---|---:|---:|---:|
-| **S** | Majority ATT&CK tag of the Sigma rules that fired (no LLM) | 52.9% | 42.9% | 64.3% |
-| **C** | Cyber Triage v1's fixed pipeline, ported | _pending_ | _pending_ | _pending_ |
-| **P** | One LLM prompt over the alerts + an event sample | _pending_ | _pending_ | _pending_ |
-| **A** | The agent | _pending_ | _pending_ | _pending_ |
-| **A_nomem** | The agent with memory off | _pending_ | _pending_ | _pending_ |
+![ATT&CK accuracy by system](eval/results/test-local/chart.png)
 
+| System | What it is | Tactic acc. | Technique top-1 (lenient) | Technique top-3 (lenient) | Avg. time |
+|---|---|---:|---:|---:|---:|
+| **S** | Majority ATT&CK tag of the Sigma rules that fired (no LLM) | 50% | 40% | 65% | <1 s |
+| **C** | Cyber Triage v1's fixed pipeline, ported | 45% | 35% | 35% | 17 s |
+| **P** | One LLM prompt over the alerts + an event sample | 45% | 25% | 25% | 28 s |
+| **A** | The agent | 25% | 15% | 25% | 67 s |
+
+**Run `test-local`: 20 test recordings, LLM = `qwen2.5:7b` on a laptop via Ollama** (the same model for C, P and A). Full per-recording rows: [eval/results/test-local/](eval/results/test-local/). On all 70 test recordings, S scores 52.9% / 42.9% / 64.3%.
+
+**Finding: on a 7B local model, the agent does not beat the simpler systems.** A fixed pipeline or a single prompt only asks the model for one answer. The agent has to plan a 10-step investigation, and a 7B model loses the thread: its tactic accuracy is about half of C's, and 3 of 20 runs ended without a valid verdict. Whether a larger model reverses this is the next experiment (see Known limitations).
+
+- **Sample size:** n = 20, so each score carries roughly ±20 points of uncertainty (95%). Small gaps between systems are not meaningful; the gap between A and C/P on tactic is the largest.
 - **Sigma detection coverage:** 90 of 99 recordings raise at least one alert ([eval/coverage.md](eval/coverage.md)).
 - **Lenient** counts a parent technique for a sub-technique label (`T1003` matches `T1003.001`); strict numbers are in `summary.md`.
-- **Model:** _pending_ (the README will state exactly which model produced which number).
 - **Leakage guard:** Sigma's ATT&CK tags are stripped from everything the agent and the LLM baselines see (only S uses them). Agent memory is emptied before each run and holds only the agent's own verdicts on the dev split.
 
-Reproduce: `uv run triage eval --split test --systems S,C,P,A,A_nomem --model ollama` (resumable).
+Reproduce: `uv run triage eval --split test --systems S,C,P,A --subset 20 --model ollama --run-id test-local` (resumable).
 
 ## How it works
 
@@ -72,7 +76,7 @@ Reproduce: `uv run triage eval --split test --systems S,C,P,A,A_nomem --model ol
 
 - **Lab IPs give threat intel little signal.** Most Mordor traffic is private lab addresses, so reputation lookups rarely help.
 - **Sigma coverage is 90/99.** On a detection miss, the agent triages from a raw event sample.
-- **Eval model size.** The full eval runs on a local 7–8B model (free); the hosted demo uses a larger Groq model.
+- **Eval model size.** The published run uses a local 7B model, because free API tiers allow only about 7 agent runs per model per day (about 26K tokens per run). A re-run on a larger model (`qwen/qwen3.8-27b` on Groq, spread over several days) is planned and will be added here. The memory ablation (A_nomem) is deferred to that run.
 - **Actions are simulated.** Nothing touches a real host.
 - **Severity has no ground truth** in Mordor, so it is shown, not scored.
 

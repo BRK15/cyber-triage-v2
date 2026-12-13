@@ -139,13 +139,26 @@ def test_eval_summary_404_when_no_results(tmp_path, make_client):
 def test_eval_summary_returns_latest_run(tmp_path, make_client):
     import os
     results = tmp_path / "results"
-    for run_id, acc, mtime in [("old", 0.1, 1_000), ("new", 0.9, 2_000)]:
+    for run_id, acc, mtime in [("test-old", 0.1, 1_000), ("test-new", 0.9, 2_000)]:
         (results / run_id).mkdir(parents=True)
         f = results / run_id / "summary.json"
         f.write_text(f'{{"A": {{"tactic_acc": {acc}}}}}')
         os.utime(f, (mtime, mtime))
     client, _ = make_client(eval_dir=results)
-    assert client.get("/eval/summary").json() == {"run_id": "new", "summary": {"A": {"tactic_acc": 0.9}}}
+    assert client.get("/eval/summary").json() == {"run_id": "test-new", "summary": {"A": {"tactic_acc": 0.9}}}
+
+
+def test_eval_summary_ignores_newer_dev_runs(tmp_path, make_client):
+    # The Eval page is labelled "test split": a newer dev or smoke run must never become the headline.
+    import os
+    results = tmp_path / "results"
+    for run_id, mtime in [("test-local", 1_000), ("dev-groq-v1", 2_000)]:
+        (results / run_id).mkdir(parents=True)
+        f = results / run_id / "summary.json"
+        f.write_text("{}")
+        os.utime(f, (mtime, mtime))
+    client, _ = make_client(eval_dir=results)
+    assert client.get("/eval/summary").json()["run_id"] == "test-local"
 
 
 DEMO = {"incident": {"id": "demo-wdigest", "dataset_id": "D1", "alerts": [], "detection_miss": False,

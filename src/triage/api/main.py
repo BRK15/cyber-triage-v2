@@ -86,8 +86,9 @@ def create_app(store: IncidentStore, runner: Runner, resumer: Resumer,
 
     @app.get("/eval/summary")
     def eval_summary():
-        """The newest eval run's summary.json (eval/results/{run_id}/summary.json)."""
-        runs = sorted(eval_dir.glob("*/summary.json"), key=lambda p: p.stat().st_mtime) if eval_dir else []
+        """The newest test-split run's summary.json (eval/results/test-*/); dev runs never show."""
+        found = eval_dir.glob("test-*/summary.json") if eval_dir else []
+        runs = sorted(found, key=lambda p: p.stat().st_mtime)
         if not runs:
             raise HTTPException(404, "no eval results yet")
         latest = runs[-1]

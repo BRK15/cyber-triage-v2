@@ -29,6 +29,18 @@ def test_score_lenient_parent_match():
     assert s["tech_top1_strict"] is False
 
 
+def test_score_lenient_sub_of_parent_label():
+    label = DatasetLabel(dataset_id="D", title="t", techniques=["T1003"], tactics=["TA0006"])
+    assert score(_verdict(techs=("T1003.001",)), label)["tech_top1_lenient"] is True
+
+
+def test_score_lenient_sibling_sub_technique_is_a_miss():
+    # T1003.006 (DCSync) is not T1003.001 (LSASS): siblings share a parent but are different techniques.
+    s = score(_verdict(techs=("T1003.006",)), LABEL)
+    assert s["tech_top1_lenient"] is False
+    assert s["tech_top3_lenient"] is False
+
+
 def test_score_top3():
     s = score(_verdict(techs=("T1112", "T1059", "T1003.001")), LABEL)
     assert s["tech_top1_strict"] is False

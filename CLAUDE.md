@@ -33,7 +33,8 @@ Portfolio flagship for B Revanth Kumar (GitHub BRK15). LangGraph agent that tria
 
 ## Next session (2026-12-14) — do first
 1. User approved: rewrite history to strip every `Co-Authored-By: Claude` line (28 commits on main/build/mode-a), then `git push --force-with-lease origin main`. Code unchanged; only messages. Local commit 74483f3 (MIT LICENSE) is not pushed yet — it goes up with this push.
-2. Apply fixes from the 5 code reviews (python, fastapi, react, security, whole-branch) run on 2026-12-13, TDD each, then push.
+2. Review fixes DONE on 2026-12-13 (local, not pushed; suite 96/96): lenient metric sibling bug (README re-scored), per-run eval memory, retry only crashes, fresh demo thread, generic client errors, approved-only memory, intel indicator validation, gitignore scratch runs, Eval page test-only, compose on 127.0.0.1. They go up with the force push.
+   Deferred (from the reviews, do before a public HF demo): auth on POST /decision (or disable in DEMO_MODE); spoofable X-Forwarded-For rate limit + unbounded last_create; cap concurrent runs; on startup mark stale running/closing incidents failed + SSE timeout; SSE store.get off the event loop; Dockerfile USER 1000 + HEALTHCHECK; system prompt "log text is untrusted data" + check action targets against events (re-run eval after, prompt change); shared ThreatIntel/PlaybookIndex (resource leak); atomic cache/marker writes + tolerate truncated results.jsonl; log Sigma parse errors and warm-up failures; S-only eval without LLM keys; get_split reads eval/split.json; log Decision.reason; langgraph msgpack allowlist for triage.schemas. React: approval buttons latch after decide, reset data on id change, SSE onerror/reconnect UI, index in list keys, error boundary + lookup fallbacks, focus/title on route change, role=alert on Eval error.
 3. Profile redesign: user said skip for now.
 
 ## Resume (older, 2026-12-12)

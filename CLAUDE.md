@@ -31,6 +31,11 @@ Portfolio flagship for B Revanth Kumar (GitHub BRK15). LangGraph agent that tria
 - A_nomem dropped for now. Pushed to GitHub `BRK15/cyber-triage-v2` (main).
 - Next (optional): re-run on Groq `qwen/qwen3.8-27b` over ~3 days: `GROQ_MODEL=qwen/qwen3.8-27b uv run triage eval --split test --systems C,P,A --subset 20 --model groq --run-id test-groq27b` (resumable), then add a row block to README.
 
+## Next session (2026-12-14) — do first
+1. User approved: rewrite history to strip every `Co-Authored-By: Claude` line (28 commits on main/build/mode-a), then `git push --force-with-lease origin main`. Code unchanged; only messages. Local commit 74483f3 (MIT LICENSE) is not pushed yet — it goes up with this push.
+2. Apply fixes from the 5 code reviews (python, fastapi, react, security, whole-branch) run on 2026-12-13, TDD each, then push.
+3. Profile redesign: user said skip for now.
+
 ## Resume (older, 2026-12-12)
 1. `uv run triage eval --split dev --systems A --subset 10 --run-id dev-groq-v1` → expect A clearly better than qwen's 10-40%. If not: `superpowers:systematic-debugging` first, never guess.
 2. `uv run triage eval --split test --systems S,C,P,A,A_nomem --subset 30 --run-id test-api`. Re-run the same command each day until done: it resumes; error rows (rate limits) are retried. Memory warm-up runs on dev first (resumable via `memory_warm.json`).

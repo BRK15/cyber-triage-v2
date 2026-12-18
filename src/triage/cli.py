@@ -80,10 +80,12 @@ def eval_cmd(
     subset: int = typer.Option(None, help="Only the first N recordings of the split"),
     model: str = typer.Option("default", help="groq, gemini, ollama, or default (LLM_CHAIN order)"),
     run_id: str = typer.Option(None, help="Results folder; reuse it to resume. Default: {split}-{model}"),
+    warm_from: str = typer.Option(None, help="Test only: warm A's memory from this finished full-dev run id "
+                                             "(same model and prompt) instead of re-running A on dev"),
 ) -> None:
     """Score systems against ATT&CK labels; writes eval/results/{run_id}/. Safe to re-run: resumes."""
     from triage.config import get_settings
-    from triage.eval.run import SYSTEMS, run_eval
+    from triage.eval.run import EVAL_RESULTS, SYSTEMS, run_eval
     from triage.llm import get_chat_models
 
     chosen = [s.strip() for s in systems.split(",") if s.strip()]
@@ -95,7 +97,7 @@ def eval_cmd(
     models = get_chat_models(settings) if set(chosen) - {"S"} else None
     name = model if model != "default" else "+".join(settings.llm_chain)
     out = run_eval(split, chosen, repeats=repeats, subset=subset, model=name, run_id=run_id, models=models,
-                   log=typer.echo)
+                   warm_from=EVAL_RESULTS / warm_from if warm_from else None, log=typer.echo)
     typer.echo((out / "summary.md").read_text(encoding="utf-8"))
     typer.echo(f"results: {out}")
 

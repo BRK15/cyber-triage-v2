@@ -96,6 +96,43 @@ def test_test_split_never_in_memory(tmp_path):
     assert test_calls and all(set(m) == set(SPLIT["dev"]) for m in test_calls)
 
 
+def _mem(path):
+    return IncidentMemory(path, embedding_function=KeywordEmbedding())
+
+
+def test_warm_up_reuses_a_finished_dev_run(tmp_path):
+    """The final full-dev run's A verdicts become test memory; the agent is not re-run on dev."""
+    dev = run_eval("dev", ["A"], labels=LABELS, split_ids=SPLIT, load_case=_load,
+                   agent=lambda c, m: {"verdict": _verdict(), "tool_calls": 3},
+                   memory=_mem(tmp_path / "m0"), empty_memory=_mem(tmp_path / "e0"),
+                   out_root=tmp_path, run_id="dev-final", chart=False)
+    seen = []
+
+    def agent(case, mem):
+        seen.append((case.dataset_id, sorted(mem.ids())))
+        return {"verdict": _verdict(), "tool_calls": 3}
+
+    memory = _mem(tmp_path / "m1")
+    run_eval("test", ["A"], labels=LABELS, split_ids=SPLIT, load_case=_load, agent=agent, memory=memory,
+             empty_memory=_mem(tmp_path / "e1"), out_root=tmp_path, run_id="t", chart=False, warm_from=dev)
+    assert [d for d, _ in seen] == ["test1", "test2"]  # no dev re-run
+    assert all(m == SPLIT["dev"] for _, m in seen)
+
+
+def test_warm_up_refuses_a_partial_dev_run(tmp_path):
+    import pytest
+
+    dev = run_eval("dev", ["A"], subset=1, labels=LABELS, split_ids=SPLIT, load_case=_load,
+                   agent=lambda c, m: {"verdict": _verdict(), "tool_calls": 3},
+                   memory=_mem(tmp_path / "m0"), empty_memory=_mem(tmp_path / "e0"),
+                   out_root=tmp_path, run_id="dev-part", chart=False)
+    with pytest.raises(ValueError, match="dev2"):
+        run_eval("test", ["A"], labels=LABELS, split_ids=SPLIT, load_case=_load,
+                 agent=lambda c, m: {"verdict": _verdict(), "tool_calls": 3}, memory=_mem(tmp_path / "m1"),
+                 empty_memory=_mem(tmp_path / "e1"), out_root=tmp_path, run_id="t", chart=False,
+                 warm_from=dev)
+
+
 def test_dev_split_has_no_self_leak_and_no_warmup(tmp_path):
     """On dev, memory holds no dev verdicts (self-leak) and --subset triggers no 30-case warm-up."""
     memory = IncidentMemory(tmp_path / "mem", embedding_function=KeywordEmbedding())
@@ -149,3 +186,23 @@ def test_resume_retries_crashes_but_not_wrong_answers(tmp_path):
     calls.clear()
     run_eval("test", ["F"], **kw)
     assert calls == ["test1"]  # the crash is retried; the model's own failure is a final answer
+
+
+def test_cli_eval_passes_warm_from_run_dir(tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    import triage.eval.run as eval_run
+    from triage.cli import app
+
+    got = {}
+
+    def fake_run_eval(split, systems, **kw):
+        got.update(kw)
+        (tmp_path / "summary.md").write_text("ok", encoding="utf-8")
+        return tmp_path
+
+    monkeypatch.setattr(eval_run, "run_eval", fake_run_eval)
+    args = ["eval", "--split", "test", "--systems", "S", "--warm-from", "dev-final"]
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 0, result.output
+    assert got["warm_from"] == eval_run.EVAL_RESULTS / "dev-final"

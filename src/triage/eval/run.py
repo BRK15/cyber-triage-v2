@@ -118,6 +118,19 @@ def warm_memory(memory: IncidentMemory, dev_ids: list[str], agent: Agent, load: 
         marker.write_text(json.dumps(done))
 
 
+def warm_from_run(memory: IncidentMemory, dev_ids: list[str], run_dir: Path) -> None:
+    """Fill memory from a finished full-dev run's A verdicts instead of re-running the agent on dev."""
+    rows = {r["dataset_id"]: r for r in _read(run_dir / "results.jsonl")
+            if r["system"] == "A" and not r.get("transient")}
+    missing = [d for d in dev_ids if d not in rows]
+    if missing:
+        raise ValueError(f"{run_dir.name} has no final A result for dev recordings: {', '.join(missing)}")
+    memory.clear()
+    for dataset_id in dev_ids:
+        if verdict := rows[dataset_id].get("verdict"):
+            memory.add(dataset_id, verdict["summary"], Verdict.model_validate(verdict))
+
+
 def _tokens(usage: dict) -> tuple[int, int]:
     return (sum(u.get("input_tokens", 0) for u in usage.values()),
             sum(u.get("output_tokens", 0) for u in usage.values()))
@@ -129,8 +142,12 @@ def run_eval(split: str, systems: list[str], repeats: int = 1, subset: int | Non
              load_case: Callable[[str], Case] = load_case, registry: dict[str, System] | None = None,
              agent: Agent | None = None, memory: IncidentMemory | None = None,
              empty_memory: IncidentMemory | None = None, models=None, chart: bool = True,
-             log: Callable[[str], None] = lambda _: None) -> Path:
-    """Run `systems` over `split` (first `subset` recordings) `repeats` times. Returns the run directory."""
+             warm_from: Path | None = None, log: Callable[[str], None] = lambda _: None) -> Path:
+    """Run `systems` over `split` (first `subset` recordings) `repeats` times. Returns the run directory.
+
+    On test, A's memory is warmed with its dev verdicts: read from `warm_from` (a finished full-dev run
+    with the same model and prompt) when given, else by running the agent on every dev recording.
+    """
     if labels is None or split_ids is None:
         from triage.data.mordor import get_split, list_datasets
         labels = labels or list_datasets()
@@ -162,6 +179,9 @@ def run_eval(split: str, systems: list[str], repeats: int = 1, subset: int | Non
         empty_memory.clear()
         if split != "test":
             memory = empty_memory  # dev verdicts in memory would leak each dev recording's own answer
+        elif "A" in systems and warm_from is not None:
+            log(f"warming memory from {warm_from.name} ({len(split_ids['dev'])} dev verdicts)")
+            warm_from_run(memory, split_ids["dev"], warm_from)
         elif "A" in systems:
             log(f"warming memory on {len(split_ids['dev'])} dev recordings")
             warm_memory(memory, split_ids["dev"], agent, load_case, out / "memory_warm.json")

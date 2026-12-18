@@ -34,6 +34,9 @@ RAW_SAMPLE_ROWS = 40
 # Prompt budget per LLM call (message text only). Groq free tier caps a request at 8K tokens
 # including tool schemas (~1K) and the reply; JSON runs ~3 chars/token, so 14K chars ≈ 4.7K tokens.
 CONTEXT_CHARS = 14_000
+# The agent resends its whole history on every call, so its budget is tighter than a one-shot
+# baseline's: ~8K chars keeps a 12-call run near half the tokens of the 14K budget.
+AGENT_CONTEXT_CHARS = 8_000
 STUB_CHARS = 200
 INTERESTING_IDS = {1, 3, 7, 8, 10, 11, 12, 13, 17, 22, 4104, 4624, 4625, 4648, 4662, 4672, 4688,
                    4697, 4698, 4720, 4732, 5140, 5145, 7045}
@@ -133,7 +136,7 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
 
     def ask(llm, messages, config) -> AIMessage:
         try:
-            return llm.invoke(fit_context(messages), config)
+            return llm.invoke(fit_context(messages, AGENT_CONTEXT_CHARS), config)
         except Exception as exc:
             if "tool_use_failed" not in str(exc):
                 raise
@@ -167,7 +170,10 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
             except Exception as exc:  # noqa: BLE001 - report tool errors to the agent, don't crash
                 out = f"Tool error: {exc}"
             results.append(ToolMessage(str(out)[:MAX_CHARS], tool_call_id=call["id"], name=call["name"]))
-        return {"messages": results, "steps": state["steps"] + len(results)}
+        steps = state["steps"] + len(results)
+        note = f"\n[steps left: {max(0, step_cap - steps)}]"  # lets the model pace itself and finish early
+        results = [r.model_copy(update={"content": r.content + note}) for r in results]
+        return {"messages": results, "steps": steps}
 
     def route_tools(state: TriageState) -> str:
         return "force_finish" if state["steps"] >= step_cap else "agent"

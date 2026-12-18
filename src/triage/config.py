@@ -37,7 +37,7 @@ class Settings(BaseSettings):
 
     data_dir: Path = Path("./data")
     agent_mode: Literal["single", "multi"] = "single"
-    step_cap: int = 12
+    step_cap: int = 8
 
     # Public demo (Hugging Face Space): preload demo/*.json and rate-limit live triage per IP.
     demo_mode: bool = False

@@ -117,6 +117,32 @@ def test_prompt_stays_under_context_budget():
     assert len(state["messages"][3].content) > 3000  # stored history is not mutated
 
 
+def test_agent_prompt_history_is_capped_at_8k_chars():
+    """Token budget: each agent call resends its history, so history per call is capped at 8K chars."""
+    searches = [_call("big_search", {"filters": {"n": str(i)}}, i) for i in range(6)]
+    model = ScriptedChatModel(responses=[*searches, _call("finish", VALID, 99)])
+    graph = build_graph([model], [big_search], step_cap=12)
+    state = graph.invoke(initial_state(_incident(), EVENTS), {"recursion_limit": 100})
+
+    assert state["verdict"] is not None
+    for prompt in model.calls:
+        assert sum(len(str(m.content)) for m in prompt) <= 8_000
+
+
+def test_tool_results_tell_the_agent_how_many_steps_are_left():
+    from langchain_core.messages import ToolMessage
+
+    state, _ = _run([_call("search_events", {"filters": {}}, 0), _call("finish", VALID, 1)], step_cap=8)
+    result = next(m for m in state["messages"] if isinstance(m, ToolMessage) and m.name == "search_events")
+    assert result.content.endswith("[steps left: 7]")
+
+
+def test_default_step_cap_is_8():
+    from triage.config import Settings
+
+    assert Settings.model_fields["step_cap"].default == 8
+
+
 ATTACK = {"T1112": {"name": "Modify Registry", "tactics": ["TA0005"]},
           "T1087.001": {"name": "Local Account", "tactics": ["TA0007"]}}
 

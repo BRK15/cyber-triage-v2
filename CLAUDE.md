@@ -78,3 +78,9 @@ Portfolio flagship for B Revanth Kumar (GitHub BRK15). LangGraph agent that tria
 - Sigma ATT&CK tags must never reach the agent or LLM baselines (only baseline S).
 - Tune prompts on dev only; never on test.
 - All heavy data under `data/` (gitignored) on D:.
+
+## Update 2026-12-19 (user: Groq only, no card, take the time needed)
+- Pushed: history without Claude co-author (force push), then 41d917b (agent tokens: 8K-char history, `[steps left: N]`, step cap 8) and 3449621 (`--warm-from <dev run id>` reuses full-dev A verdicts as test memory). Suite 102/102.
+- Model: Groq `openai/gpt-oss-120b` only, `--model groq` (no fallback mixing). qwen3.8-27b fails (413 request too large).
+- dev-120b-base (5 dev, before cut): A tactic 3/5, top-3 lenient 3/5, ~37K tokens/run. S same 5: 4/5, 2/5.
+- **Next:** finish dev-120b-v2 (3 rows hit the daily token cap): `LLM_CHAIN='["groq"]' GROQ_MODEL=openai/gpt-oss-120b uv run triage eval --split dev --systems A --subset 5 --model groq --run-id dev-120b-v2`. Keep the cut if accuracy holds; then prompt tuning on dev (ecc:prompt-optimizer), final full-dev run (= warm-up), then `triage eval --split test --systems S,C,P,A --subset 20 --model groq --run-id test-groq120b --warm-from <final dev run id>` over several days.

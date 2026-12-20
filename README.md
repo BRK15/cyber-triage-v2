@@ -45,7 +45,7 @@ flowchart LR
 
 **Run `test-local`: 20 test recordings, LLM = `qwen2.5:7b` on a laptop via Ollama** (the same model for C, P and A). Full per-recording rows: [eval/results/test-local/](eval/results/test-local/). On all 70 test recordings, S scores 52.9% / 40.0% / 60.0%. Single run per system (repeats = 1), so run-to-run variance is not measured.
 
-**Finding: on a 7B local model, the agent does not beat the simpler systems.** A fixed pipeline or a single prompt only asks the model for one answer. The agent has to plan a 10-step investigation, and a 7B model loses the thread: its tactic accuracy is about half of C's, and 3 of 20 runs ended without a valid verdict. Whether a larger model reverses this is the next experiment (see Known limitations).
+**Finding: on a 7B local model, the agent does not beat the simpler systems.** A fixed pipeline or a single prompt only asks the model for one answer. The agent has to plan a 10-step investigation, and a 7B model loses the thread: its tactic accuracy is about half of C's, and 3 of 20 runs ended without a valid verdict. A small dev-split check on a larger model is under Known limitations.
 
 - **Sample size:** n = 20, so each score carries roughly ±20 points of uncertainty (95%). Small gaps between systems are not meaningful; the gap between A and C/P on tactic is the largest.
 - **Sigma detection coverage:** 90 of 99 recordings raise at least one alert ([eval/coverage.md](eval/coverage.md)).
@@ -58,8 +58,8 @@ Reproduce (first `ollama pull qwen2.5:7b` and set `OLLAMA_MODEL=qwen2.5:7b` in `
 
 1. **Data.** [Mordor / OTRF Security-Datasets](https://github.com/OTRF/Security-Datasets) recordings of real attacker tools (Empire, Mimikatz, Covenant…) on lab Windows hosts, normalised to flat events. Each recording's ATT&CK labels are the answer key.
 2. **Detection.** pySigma matches 2,426 SigmaHQ Windows rules directly against the JSON events. Informational rules are dropped. The rules' ATT&CK tags are removed before anything reaches an LLM.
-3. **Agent.** A single LangGraph agent (mode A) with four tools: event search (bounded output), threat-intel lookups (cached, private IPs short-circuit), RAG over 706 ATT&CK techniques + the v1 playbooks (ChromaDB, local ONNX embeddings), and similar past incidents. It has a step cap of 12, and each prompt is compacted to fit free-tier token limits.
-4. **Verdict.** The agent ends by calling a `finish` tool whose schema is the `Verdict` model. Invalid output is fed back for up to two retries.
+3. **Agent.** A single LangGraph agent (mode A) with four tools: event search (bounded output), threat-intel lookups (cached, private IPs short-circuit), RAG over 706 ATT&CK techniques + the v1 playbooks (ChromaDB, local ONNX embeddings), and similar past incidents. It has a step cap of 8 (each tool result tells it how many steps are left), and each prompt is compacted to fit free-tier token limits.
+4. **Verdict.** The agent ends by calling a `finish` tool whose schema is the `Verdict` model. Invalid output is fed back for up to two retries. If the provider rejects the forced `finish` call (the model reached for another tool), the agent is asked once more, without tools, for the verdict as JSON text.
 5. **Human in the loop.** The graph interrupts before any action, with a durable SQLite checkpoint. Approve or reject from the dashboard; a compare-and-set prevents double decisions. Actions are simulated and logged.
 6. **API + UI.** FastAPI streams each agent step over server-sent events to a React dashboard (live timeline, pipeline tracker, verdict, approval).
 
@@ -76,7 +76,8 @@ Reproduce (first `ollama pull qwen2.5:7b` and set `OLLAMA_MODEL=qwen2.5:7b` in `
 
 - **Lab IPs give threat intel little signal.** Most Mordor traffic is private lab addresses, so reputation lookups rarely help.
 - **Sigma coverage is 90/99.** On a detection miss, the agent triages from a raw event sample.
-- **Eval model size.** The published run uses a local 7B model, because free API tiers allow only about 7 agent runs per model per day (about 26K tokens per run). A re-run on a larger model (`qwen/qwen3.8-27b` on Groq, spread over several days) is planned and will be added here. The memory ablation (A_nomem) is deferred to that run.
+- **Eval model size.** The published run uses a local 7B model, because the Groq free tier allows 200K tokens per model per day. A dev-split check on a larger model (Groq `openai/gpt-oss-120b`, first 5 dev recordings) gave the agent 3/5 on tactic (S: 4/5 on the same 5). Cutting the agent's history to 8K characters and the step cap to 8 dropped tokens per run from about 34K to about 19K at the same 3/5. Five recordings are too few to rank systems, so the test run on the larger model was not done. `qwen/qwen3.8-27b` fails on Groq with 413 (request too large). The memory ablation (A_nomem) was not run.
+- **Local only, no auth by design.** The dashboard and API bind to 127.0.0.1 and have no login. Do not expose them to a network as-is.
 - **Actions are simulated.** Nothing touches a real host.
 - **Severity has no ground truth** in Mordor, so it is shown, not scored.
 

@@ -226,6 +226,22 @@ def test_garbled_tool_name_is_retried_not_fatal():
     assert state["incident"].status != "failed"
 
 
+def test_rejected_forced_finish_falls_back_to_a_json_text_verdict():
+    # Live trace (dev SDWIN-190518201922, gpt-oss-120b): at the verdict step the model tried
+    # search_playbooks 3 times; Groq rejected each (tool_choice=finish) and the run failed.
+    from fakes import ToolCheckingChatModel
+
+    stray = [_call("search_playbooks", {"query": "registry"}, 90 + i) for i in range(3)]
+    text = AIMessage(content=json.dumps(VALID))
+    responses = [_call("search_events", {"filters": {}}, i) for i in range(12)] + [stray[0], text, *stray[1:]]
+    model = ToolCheckingChatModel(responses=responses)
+    graph = build_graph([model], [search_events], step_cap=12)
+    state = graph.invoke(initial_state(_incident(), EVENTS), {"recursion_limit": 100})
+    assert state["incident"].status != "failed"
+    assert state["verdict"].tactic_id == "TA0005"
+    assert "json" in str(model.calls[-1][-1].content).lower()
+
+
 def test_verdict_step_forces_the_finish_tool():
     # With every tool bound at the verdict step, the model kept investigating instead of finishing;
     # the verdict step must force `finish` (tool_choice) while the agent step stays free.

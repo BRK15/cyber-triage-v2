@@ -49,7 +49,12 @@ class ToolCheckingChatModel(ScriptedChatModel):
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
         self.choices.append(self.tool_choice)
         result = super()._generate(messages, stop, run_manager, **kwargs)
-        for call in result.generations[0].message.tool_calls:
+        calls = result.generations[0].message.tool_calls
+        if self.tool_choice and not any(c["name"] == self.tool_choice for c in calls):
+            # Groq: a forced tool_choice answered with another tool (or plain text) is a 400 too
+            raise RuntimeError(f"Error code: 400 - tool_use_failed: does not match request.tool_choice: "
+                               f"'{self.tool_choice}'")
+        for call in calls:
             if self.allowed is not None and call["name"] not in self.allowed:
                 raise RuntimeError(f"Error code: 400 - tool_use_failed: attempted to call tool "
                                    f"'{call['name']}' which was not in request.tools")

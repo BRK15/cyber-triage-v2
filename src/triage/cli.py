@@ -35,7 +35,9 @@ def run(dataset_id: str,
         for call in getattr(m, "tool_calls", []) or []:
             typer.echo(f"  -> {call['name']}({json.dumps(call['args'])[:120]})")
     typer.echo(f"status: {incident.status}  steps: {state['steps']}")
-    typer.echo(incident.verdict.model_dump_json(indent=2) if incident.verdict else f"error: {incident.error}")
+    # ASCII-escaped JSON: model text (e.g. U+2011) must not crash a cp1252 Windows console
+    verdict = json.dumps(incident.verdict.model_dump(mode="json"), indent=2) if incident.verdict else None
+    typer.echo(verdict or f"error: {incident.error}")
 
 
 @app.command("setup")

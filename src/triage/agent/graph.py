@@ -50,6 +50,9 @@ def _finish_tool() -> dict:
 
 
 FINISH_TOOL = _finish_tool()
+TEXT_VERDICT = ("Tools are closed now. Reply with only your final verdict as one JSON object, no other text, "
+                "with the finish tool's arguments. JSON schema: "
+                + json.dumps(FINISH_TOOL["function"]["parameters"], separators=(",", ":")))
 
 
 def text_finish_args(message) -> dict | None:
@@ -134,15 +137,26 @@ def build_graph(models: list[BaseChatModel], tools: list[BaseTool], checkpointer
     # (providers that ignore it, like Ollama, get stray calls sent back by the `finish` node).
     finish_llm = chain(models, lambda m: m.bind_tools([*tools, FINISH_TOOL], tool_choice="finish"))
 
+    # No tools bound: the last way to get a verdict when the model will not call `finish`.
+    text_llm = chain(models, lambda m: m)
+
     def ask(llm, messages, config) -> AIMessage:
         try:
             return llm.invoke(fit_context(messages, AGENT_CONTEXT_CHARS), config)
         except Exception as exc:
             if "tool_use_failed" not in str(exc):
                 raise
+            if llm is finish_llm:
+                # Forced `finish` rejected: the model reached for another tool (live: search_playbooks
+                # three times in a row). Ask without tools for the verdict as JSON text instead.
+                return ask_text(messages, config)
             # Provider rejected a garbled tool call (e.g. "name=finish"): treat it as an empty reply,
             # so the graph nudges and retries (bounded by step cap / finish attempts) instead of crashing.
             return AIMessage(content="")
+
+    def ask_text(messages, config) -> AIMessage:
+        nudge = HumanMessage(TEXT_VERDICT)
+        return text_llm.invoke(fit_context([*messages, nudge], AGENT_CONTEXT_CHARS), config)
 
     def agent(state: TriageState, config):
         return {"messages": [ask(agent_llm, state["messages"], config)]}
